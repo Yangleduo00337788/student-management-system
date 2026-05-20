@@ -1,0 +1,55 @@
+spring:
+  cloud:
+    gateway:
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true
+      routes:
+        - id: auth-service
+          uri: lb://auth-service
+          predicates:
+            - Path=/auth/**
+        - id: user-service
+          uri: lb://user-service
+          predicates:
+            - Path=/user/**
+        - id: course-service
+          uri: lb://course-service
+          predicates:
+            - Path=/course/**
+        - id: score-service
+          uri: lb://score-service
+          predicates:
+            - Path=/score/**
+        - id: class-service
+          uri: lb://class-service
+          predicates:
+            - Path=/class/**
+        - id: ai-service
+          uri: lb://ai-service
+          predicates:
+            - Path=/ai/**
+        - id: file-service
+          uri: lb://file-service
+          predicates:
+            - Path=/file/**
+        - id: message-service
+          uri: lb://message-service
+          predicates:
+            - Path=/message/**
+        - id: monitor-service
+          uri: lb://monitor-service
+          predicates:
+            - Path=/monitor/**
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOriginPatterns: "*"
+            allowedMethods: "*"
+            allowedHeaders: "*"
+            allowCredentials: true
+
+sa-token:
+  token-name: Authorization
+  jwt-secret-key: student-ai-system-secret-key-2025

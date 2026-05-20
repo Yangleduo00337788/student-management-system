@@ -1,0 +1,36 @@
+server:
+  port: 8087
+
+spring:
+  application:
+    name: file-service
+  config:
+    import: "optional:nacos:${spring.application.name}.yml"
+  servlet:
+    multipart:
+      max-file-size: 100MB
+      max-request-size: 200MB
+  datasource:
+    url: jdbc:mysql://${MYSQL_ADDR:localhost:3306}/student_ai_system?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PWD:root}
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${NACOS_ADDR:localhost:8848}
+      config:
+        server-addr: ${NACOS_ADDR:localhost:8848}
+        file-extension: yml
+
+minio:
+  endpoint: ${MINIO_ADDR:http://localhost:9000}
+  access-key: ${MINIO_ACCESS_KEY:minioadmin}
+  secret-key: ${MINIO_SECRET_KEY:minioadmin}
+  bucket-name: student-files
+
+sa-token:
+  token-name: Authorization
+  jwt-secret-key: student-ai-system-secret-key-2025
+
+knife4j:
+  enable: true

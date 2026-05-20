@@ -1,0 +1,321 @@
+version: '3.8'
+
+services:
+  # ========== 基础中间件 ==========
+  mysql:
+    image: mysql:8.0
+    container_name: student-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: student_ai_system
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ../sql/init.sql:/docker-entrypoint-initdb.d/init.sql
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    networks:
+      - student-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: student-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    networks:
+      - student-network
+
+  rabbitmq:
+    image: rabbitmq:3.12-management
+    container_name: student-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    networks:
+      - student-network
+
+  minio:
+    image: minio/minio:latest
+    container_name: student-minio
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    command: server /data --console-address ":9001"
+    volumes:
+      - minio-data:/data
+    networks:
+      - student-network
+
+  # ========== 注册配置中心 ==========
+  nacos:
+    image: nacos/nacos-server:v2.3.1
+    container_name: student-nacos
+    ports:
+      - "8848:8848"
+      - "9848:9848"
+    environment:
+      MODE: standalone
+      MYSQL_SERVICE_HOST: mysql
+      MYSQL_SERVICE_DB_NAME: nacos_config
+      MYSQL_SERVICE_USER: root
+      MYSQL_SERVICE_PASSWORD: root
+    depends_on:
+      - mysql
+    networks:
+      - student-network
+
+  # ========== AI 服务 ==========
+  ollama:
+    image: ollama/ollama:latest
+    container_name: student-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-data:/root/.ollama
+    networks:
+      - student-network
+
+  milvus:
+    image: milvusdb/milvus:v2.4.0
+    container_name: student-milvus
+    ports:
+      - "19530:19530"
+    environment:
+      ETCD_ENDPOINTS: etcd:2379
+      MINIO_ADDRESS: minio:9000
+    depends_on:
+      - etcd
+      - minio
+    networks:
+      - student-network
+
+  etcd:
+    image: quay.io/coreos/etcd:v3.5.5
+    container_name: student-etcd
+    environment:
+      ETCD_AUTO_COMPACTION_MODE: revision
+      ETCD_AUTO_COMPACTION_RETENTION: '1000'
+      ETCD_QUOTA_BACKEND_BYTES: '4294967296'
+      ETCD_SNAPSHOT_COUNT: '50000'
+    command: ["etcd", "--advertise-client-urls", "http://0.0.0.0:2379", "--listen-client-urls", "http://0.0.0.0:2379", "--data-dir", "/etcd"]
+    networks:
+      - student-network
+
+  # ========== 微服务 ==========
+  gateway-service:
+    build:
+      context: ../gateway-service
+      dockerfile: Dockerfile
+    container_name: student-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      NACOS_ADDR: nacos:8848
+      MYSQL_ADDR: mysql:3306
+      REDIS_ADDR: redis
+    depends_on:
+      - nacos
+      - redis
+    networks:
+      - student-network
+
+  auth-service:
+    build:
+      context: ../auth-service
+      dockerfile: Dockerfile
+    container_name: student-auth
+    ports:
+      - "8081:8081"
+    environment:
+      NACOS_ADDR: nacos:8848
+      MYSQL_ADDR: mysql:3306
+      REDIS_ADDR: redis
+    depends_on:
+      - nacos
+      - mysql
+      - redis
+    networks:
+      - student-network
+
+  user-service:
+    build:
+      context: ../user-service
+      dockerfile: Dockerfile
+    container_name: student-user
+    ports:
+      - "8082:8082"
+    environment:
+      NACOS_ADDR: nacos:8848
+      MYSQL_ADDR: mysql:3306
+      REDIS_ADDR: redis
+    depends_on:
+      - nacos
+      - mysql
+    networks:
+      - student-network
+
+  course-service:
+    build:
+      context: ../course-service
+      dockerfile: Dockerfile
+    container_name: student-course
+    ports:
+      - "8083:8083"
+    environment:
+      NACOS_ADDR: nacos:8848
+      MYSQL_ADDR: mysql:3306
+    depends_on:
+      - nacos
+      - mysql
+    networks:
+      - student-network
+
+  score-service:
+    build:
+      context: ../score-service
+      dockerfile: Dockerfile
+    container_name: student-score
+    ports:
+      - "8084:8084"
+    environment:
+      NACOS_ADDR: nacos:8848
+      MYSQL_ADDR: mysql:3306
+      REDIS_ADDR: redis
+    depends_on:
+      - nacos
+      - mysql
+    networks:
+      - student-network
+
+  class-service:
+    build:
+      context: ../class-service
+      dockerfile: Dockerfile
+    container_name: student-class
+    ports:
+      - "8085:8085"
+    environment:
+      NACOS_ADDR: nacos:8848
+      MYSQL_ADDR: mysql:3306
+    depends_on:
+      - nacos
+      - mysql
+    networks:
+      - student-network
+
+  ai-service:
+    build:
+      context: ../ai-service
+      dockerfile: Dockerfile
+    container_name: student-ai
+    ports:
+      - "8086:8086"
+    environment:
+      NACOS_ADDR: nacos:8848
+      MYSQL_ADDR: mysql:3306
+      REDIS_ADDR: redis
+      RABBIT_ADDR: rabbitmq
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY}
+      MILVUS_ADDR: milvus
+    depends_on:
+      - nacos
+      - mysql
+      - redis
+      - rabbitmq
+      - milvus
+    networks:
+      - student-network
+
+  file-service:
+    build:
+      context: ../file-service
+      dockerfile: Dockerfile
+    container_name: student-file
+    ports:
+      - "8087:8087"
+    environment:
+      NACOS_ADDR: nacos:8848
+      MYSQL_ADDR: mysql:3306
+      MINIO_ADDR: http://minio:9000
+    depends_on:
+      - nacos
+      - minio
+    networks:
+      - student-network
+
+  message-service:
+    build:
+      context: ../message-service
+      dockerfile: Dockerfile
+    container_name: student-message
+    ports:
+      - "8088:8088"
+    environment:
+      NACOS_ADDR: nacos:8848
+      MYSQL_ADDR: mysql:3306
+      RABBIT_ADDR: rabbitmq
+    depends_on:
+      - nacos
+      - mysql
+      - rabbitmq
+    networks:
+      - student-network
+
+  monitor-service:
+    build:
+      context: ../monitor-service
+      dockerfile: Dockerfile
+    container_name: student-monitor
+    ports:
+      - "8089:8089"
+    environment:
+      NACOS_ADDR: nacos:8848
+    depends_on:
+      - nacos
+    networks:
+      - student-network
+
+  # ========== 监控 ==========
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: student-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+    networks:
+      - student-network
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: student-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    volumes:
+      - grafana-data:/var/lib/grafana
+    networks:
+      - student-network
+
+networks:
+  student-network:
+    driver: bridge
+
+volumes:
+  mysql-data:
+  redis-data:
+  rabbitmq-data:
+  minio-data:
+  ollama-data:
+  grafana-data:

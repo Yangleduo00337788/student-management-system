@@ -1,0 +1,33 @@
+spring:
+  datasource:
+    type: com.alibaba.druid.pool.DruidDataSource
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${MYSQL_ADDR:localhost:3306}/student_ai_system?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PWD:root}
+  data:
+    redis:
+      host: ${REDIS_ADDR:localhost}
+      port: 6379
+      database: 0
+
+sa-token:
+  token-name: Authorization
+  timeout: 2592000
+  activity-timeout: 1800
+  is-concurrent: false
+  is-share: true
+  token-style: uuid
+  is-log: true
+  jwt-secret-key: student-ai-system-secret-key-2025
+
+mybatis-flex:
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    print-banner: true
+
+knife4j:
+  enable: true
+  setting:
+    language: zh-CN

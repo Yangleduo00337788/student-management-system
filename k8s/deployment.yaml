@@ -1,0 +1,116 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: student-mysql
+  namespace: student-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: student-mysql
+  template:
+    metadata:
+      labels:
+        app: student-mysql
+    spec:
+      containers:
+        - name: mysql
+          image: mysql:8.0
+          env:
+            - name: MYSQL_ROOT_PASSWORD
+              value: "root"
+            - name: MYSQL_DATABASE
+              value: "student_ai_system"
+          ports:
+            - containerPort: 3306
+          volumeMounts:
+            - name: mysql-data
+              mountPath: /var/lib/mysql
+      volumes:
+        - name: mysql-data
+          persistentVolumeClaim:
+            claimName: mysql-pvc
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: student-redis
+  namespace: student-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: student-redis
+  template:
+    metadata:
+      labels:
+        app: student-redis
+    spec:
+      containers:
+        - name: redis
+          image: redis:7-alpine
+          ports:
+            - containerPort: 6379
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: student-nacos
+  namespace: student-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: student-nacos
+  template:
+    metadata:
+      labels:
+        app: student-nacos
+    spec:
+      containers:
+        - name: nacos
+          image: nacos/nacos-server:v2.3.1
+          env:
+            - name: MODE
+              value: "standalone"
+          ports:
+            - containerPort: 8848
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway-service
+  namespace: student-system
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: gateway-service
+  template:
+    metadata:
+      labels:
+        app: gateway-service
+    spec:
+      containers:
+        - name: gateway
+          image: student/gateway-service:latest
+          ports:
+            - containerPort: 8080
+          env:
+            - name: NACOS_ADDR
+              value: "student-nacos:8848"
+            - name: REDIS_ADDR
+              value: "student-redis"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway-service
+  namespace: student-system
+spec:
+  selector:
+    app: gateway-service
+  ports:
+    - port: 8080
+      targetPort: 8080
+  type: LoadBalancer

@@ -1,0 +1,116 @@
+server:
+  port: 8080
+
+spring:
+  main:
+    web-application-type: reactive
+  application:
+    name: gateway-service
+  config:
+    import: "optional:nacos:${spring.application.name}.yml"
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${NACOS_ADDR:localhost:8848}
+        namespace: ${NACOS_NS:public}
+      config:
+        server-addr: ${NACOS_ADDR:localhost:8848}
+        namespace: ${NACOS_NS:public}
+        file-extension: yml
+    gateway:
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true
+      routes:
+        - id: auth-service
+          uri: lb://auth-service
+          predicates:
+            - Path=/auth/**
+          filters:
+            - StripPrefix=0
+
+        - id: user-service
+          uri: lb://user-service
+          predicates:
+            - Path=/user/**
+          filters:
+            - StripPrefix=0
+
+        - id: course-service
+          uri: lb://course-service
+          predicates:
+            - Path=/course/**
+          filters:
+            - StripPrefix=0
+
+        - id: score-service
+          uri: lb://score-service
+          predicates:
+            - Path=/score/**
+          filters:
+            - StripPrefix=0
+
+        - id: class-service
+          uri: lb://class-service
+          predicates:
+            - Path=/class/**
+          filters:
+            - StripPrefix=0
+
+        - id: ai-service
+          uri: lb://ai-service
+          predicates:
+            - Path=/ai/**
+          filters:
+            - StripPrefix=0
+
+        - id: file-service
+          uri: lb://file-service
+          predicates:
+            - Path=/file/**
+          filters:
+            - StripPrefix=0
+
+        - id: message-service
+          uri: lb://message-service
+          predicates:
+            - Path=/message/**
+          filters:
+            - StripPrefix=0
+
+        - id: monitor-service
+          uri: lb://monitor-service
+          predicates:
+            - Path=/monitor/**
+          filters:
+            - StripPrefix=0
+
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOriginPatterns: "*"
+            allowedMethods: "*"
+            allowedHeaders: "*"
+            allowCredentials: true
+
+    sentinel:
+      transport:
+        dashboard: ${SENTINEL_ADDR:localhost:8080}
+      eager: true
+
+sa-token:
+  token-name: Authorization
+  timeout: 2592000
+  active-timeout: 1800
+  is-concurrent: false
+  is-share: true
+  token-style: uuid
+  is-log: true
+  jwt-secret-key: student-ai-system-secret-key-2025
+  check-id-token: false
+
+logging:
+  level:
+    com.student: DEBUG
+    org.springframework.cloud.gateway: INFO

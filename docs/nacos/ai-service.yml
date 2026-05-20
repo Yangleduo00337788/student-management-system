@@ -1,0 +1,33 @@
+spring:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${MYSQL_ADDR:localhost:3306}/student_ai_system?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PWD:root}
+  data:
+    redis:
+      host: ${REDIS_ADDR:localhost}
+      port: 6379
+  rabbitmq:
+    host: ${RABBIT_ADDR:localhost}
+    port: 5672
+    username: guest
+    password: guest
+
+student:
+  ai:
+    provider: DEEPSEEK
+    deepseek:
+      api-key: ${DEEPSEEK_API_KEY:sk-your-deepseek-api-key}
+      base-url: https://api.deepseek.com
+      model-name: deepseek-chat
+      temperature: 0.7
+      max-tokens: 4096
+    ollama:
+      base-url: http://ollama:11434
+      model-name: qwen2.5:7b
+
+milvus:
+  host: ${MILVUS_ADDR:localhost}
+  port: 19530
+  collection: student_knowledge

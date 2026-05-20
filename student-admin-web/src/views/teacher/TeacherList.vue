@@ -1,0 +1,177 @@
+<script setup lang="ts">
+import { ref, onMounted, h } from 'vue'
+import { NCard, NDataTable, NButton, NIcon, NSpace, NInput, NTag, NModal, NForm, NFormItem, NFormItemGi, NGrid, NSelect, useMessage, useDialog, NPopconfirm } from 'naive-ui'
+import { AddOutline, PencilOutline, TrashOutline, SearchOutline } from '@vicons/ionicons5'
+import type { DataTableColumns, FormInst, FormRules } from 'naive-ui'
+import request from '@/utils/request'
+
+interface TeacherVO {
+  id: number; teacherNo: string; realName: string; department: string
+  title: string; degree: string; phone: string; email: string; status: number
+}
+
+const message = useMessage()
+const data = ref<TeacherVO[]>([])
+const total = ref(0)
+const page = ref(1)
+const pageSize = ref(10)
+const loading = ref(false)
+const searchName = ref('')
+const showModal = ref(false)
+const editingId = ref<number | null>(null)
+const formRef = ref<FormInst | null>(null)
+
+const form = ref({
+  username: '', password: '', realName: '', teacherNo: '',
+  department: '', title: '', degree: '', email: '', phone: '', gender: null,
+})
+
+const rules: FormRules = {
+  username: { required: true, message: '请输入用户名' },
+  realName: { required: true, message: '请输入真实姓名' },
+  teacherNo: { required: true, message: '请输入工号' },
+}
+
+const columns: DataTableColumns<TeacherVO> = [
+  { title: '工号', key: 'teacherNo', width: 100 },
+  { title: '姓名', key: 'realName', width: 100 },
+  { title: '院系', key: 'department', width: 120 },
+  { title: '职称', key: 'title', width: 100 },
+  { title: '学历', key: 'degree', width: 80 },
+  { title: '手机号', key: 'phone', width: 130 },
+  { title: '邮箱', key: 'email', ellipsis: true },
+  { title: '状态', key: 'status', width: 80, render: (row) => h(NTag, { type: row.status === 1 ? 'success' : 'error', size: 'small' }, () => row.status === 1 ? '启用' : '禁用') },
+  {
+    title: '操作', key: 'actions', width: 150,
+    render: (row) => h(NSpace, {}, () => [
+      h(NButton, { size: 'tiny', type: 'success', onClick: () => edit(row) }, { default: () => '编辑', icon: () => h(PencilOutline) }),
+      h(NPopconfirm, { onPositiveClick: () => remove(row.id) }, { default: () => '确认删除?', trigger: () => h(NButton, { size: 'tiny', type: 'error', onClick: () => {} }, { default: () => '删除', icon: () => h(TrashOutline) }) }),
+    ]),
+  },
+]
+
+const loadData = async () => {
+  loading.value = true
+  try {
+    const res: any = await request.get('/user/teacher/page', { params: { page: page.value, pageSize: pageSize.value, realName: searchName.value } })
+    data.value = res.records || []
+    total.value = res.total || 0
+  } catch (e: any) { message.error(e.message || '请求失败，请检查后端服务是否已启动') } finally { loading.value = false }
+}
+
+const edit = (row: TeacherVO) => {
+  editingId.value = row.id
+  form.value = { ...form.value, ...row, password: '' }
+  showModal.value = true
+}
+
+const remove = async (id: number) => {
+  try {
+    await request.delete(`/user/teacher/${id}`)
+    message.success('删除成功')
+    loadData()
+  } catch (e: any) { message.error(e.message) }
+}
+
+const save = () => {
+  formRef.value?.validate(async (errors) => {
+    if (errors) return
+    try {
+      if (editingId.value) {
+        await request.put(`/user/teacher/${editingId.value}`, form.value)
+        message.success('更新成功')
+      } else {
+        await request.post('/user/teacher', form.value)
+        message.success('新增成功')
+      }
+      showModal.value = false
+      page.value = 1
+      loadData()
+    } catch (e: any) { message.error(e.message) }
+  })
+}
+
+const openAdd = () => {
+  editingId.value = null
+  form.value = { username: '', password: '', realName: '', teacherNo: '', department: '', title: '', degree: '', email: '', phone: '', gender: null }
+  showModal.value = true
+}
+
+onMounted(loadData)
+</script>
+
+<template>
+  <div>
+    <n-card>
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-3">
+          <n-input v-model:value="searchName" placeholder="搜索教师姓名" clearable style="width: 200px" @keydown.enter="loadData" />
+          <n-button type="success" @click="loadData">
+            <template #icon><n-icon><search-outline /></n-icon></template>
+            搜索
+          </n-button>
+          <n-button @click="searchName = ''; loadData()">重置</n-button>
+        </div>
+        <n-button type="success" @click="openAdd">
+          <template #icon><n-icon><add-outline /></n-icon></template>
+          新增教师
+        </n-button>
+      </div>
+
+      <n-data-table
+        :columns="columns"
+        :data="data"
+        :loading="loading"
+        :pagination="{ page: page, pageSize: pageSize, itemCount: total, onChange: (p: number) => { page = p; loadData() } }"
+        :bordered="false"
+        :single-line="false"
+      />
+    </n-card>
+
+    <n-modal v-model:show="showModal" :title="editingId ? '编辑教师' : '新增教师'" preset="card" style="width: 700px">
+      <n-form ref="formRef" :model="form" :rules="rules" label-placement="left" label-width="100">
+        <n-grid :cols="2" :x-gap="16">
+          <n-form-item-gi label="用户名" path="username">
+            <n-input v-model:value="form.username" :disabled="!!editingId" />
+          </n-form-item-gi>
+          <n-form-item-gi label="密码" path="password" v-if="!editingId">
+            <n-input v-model:value="form.password" type="password" />
+          </n-form-item-gi>
+          <n-form-item-gi label="真实姓名" path="realName">
+            <n-input v-model:value="form.realName" />
+          </n-form-item-gi>
+          <n-form-item-gi label="工号" path="teacherNo">
+            <n-input v-model:value="form.teacherNo" />
+          </n-form-item-gi>
+          <n-form-item-gi label="院系">
+            <n-input v-model:value="form.department" />
+          </n-form-item-gi>
+          <n-form-item-gi label="职称">
+            <n-select v-model:value="form.title" :options="[
+              { label: '教授', value: '教授' }, { label: '副教授', value: '副教授' },
+              { label: '讲师', value: '讲师' }, { label: '助教', value: '助教' },
+            ]" />
+          </n-form-item-gi>
+          <n-form-item-gi label="学历">
+            <n-select v-model:value="form.degree" :options="[
+              { label: '博士', value: '博士' }, { label: '硕士', value: '硕士' },
+              { label: '本科', value: '本科' },
+            ]" />
+          </n-form-item-gi>
+          <n-form-item-gi label="手机号">
+            <n-input v-model:value="form.phone" />
+          </n-form-item-gi>
+          <n-form-item-gi label="邮箱">
+            <n-input v-model:value="form.email" />
+          </n-form-item-gi>
+        </n-grid>
+      </n-form>
+      <template #footer>
+        <div class="flex justify-end gap-3">
+          <n-button @click="showModal = false">取消</n-button>
+          <n-button type="success" @click="save">保存</n-button>
+        </div>
+      </template>
+    </n-modal>
+  </div>
+</template>

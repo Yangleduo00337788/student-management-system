@@ -1,0 +1,19 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: 'student-microservices'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets:
+          - 'gateway-service:8080'
+          - 'auth-service:8081'
+          - 'user-service:8082'
+          - 'course-service:8083'
+          - 'score-service:8084'
+          - 'class-service:8085'
+          - 'ai-service:8086'
+          - 'file-service:8087'
+          - 'message-service:8088'
+          - 'monitor-service:8089'

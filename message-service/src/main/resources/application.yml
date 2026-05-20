@@ -1,0 +1,42 @@
+server:
+  port: 8088
+
+spring:
+  application:
+    name: message-service
+  config:
+    import: "optional:nacos:${spring.application.name}.yml"
+  datasource:
+    url: jdbc:mysql://${MYSQL_ADDR:localhost:3306}/student_ai_system?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PWD:root}
+  rabbitmq:
+    host: ${RABBIT_ADDR:localhost}
+    port: 5672
+    username: guest
+    password: guest
+  mail:
+    host: ${MAIL_HOST:smtp.qq.com}
+    port: 587
+    username: ${MAIL_USER:your-email@qq.com}
+    password: ${MAIL_PASS:your-password}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${NACOS_ADDR:localhost:8848}
+      config:
+        server-addr: ${NACOS_ADDR:localhost:8848}
+        file-extension: yml
+
+sa-token:
+  token-name: Authorization
+  jwt-secret-key: student-ai-system-secret-key-2025
+
+knife4j:
+  enable: true
