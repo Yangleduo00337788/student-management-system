@@ -31,9 +31,22 @@ const form = ref({
 })
 
 const rules: FormRules = {
-  username: { required: true, message: '请输入用户名' },
-  realName: { required: true, message: '请输入真实姓名' },
-  studentNo: { required: true, message: '请输入学号' },
+  username: { required: true, message: '请输入用户名', trigger: ['input', 'blur'] },
+  password: { required: true, message: '请输入密码', trigger: ['input', 'blur'] },
+  realName: [
+    { required: true, message: '请输入真实姓名', trigger: ['input', 'blur'] },
+    { min: 2, max: 20, message: '真实姓名长度 2-20 个字符', trigger: ['input', 'blur'] },
+  ],
+  studentNo: [
+    { required: true, message: '请输入学号', trigger: ['input', 'blur'] },
+    { pattern: /^\d{8,12}$/, message: '学号格式为 8-12 位数字', trigger: ['input', 'blur'] },
+  ],
+  grade: { required: true, message: '请输入年级', trigger: ['input', 'blur'] },
+  major: { required: true, message: '请输入专业', trigger: ['input', 'blur'] },
+  phone: { pattern: /^1[3-9]\d{9}$/, message: '请输入正确的手机号', trigger: ['input', 'blur'] },
+  email: { type: 'email', message: '请输入正确的邮箱格式', trigger: ['input', 'blur'] },
+  gender: { validator: (_rule: any, value: any) => value !== null && value !== undefined, message: '请选择性别', trigger: ['blur', 'change'] },
+  enrollmentYear: { type: 'number', required: true, message: '请输入入学年份', trigger: ['input', 'blur'] },
 }
 
 const columns: DataTableColumns<StudentVO> = [
@@ -74,30 +87,32 @@ const remove = async (id: number) => {
   try {
     await request.delete(`/user/student/${id}`)
     message.success('删除成功')
-    loadData()
+    await loadData()
   } catch (e: any) {
     message.error(e.message || '删除失败')
   }
 }
 
-const save = () => {
-  formRef.value?.validate(async (errors) => {
-    if (errors) return
-    try {
-      if (editingId.value) {
-        await request.put(`/user/student/${editingId.value}`, form.value)
-        message.success('更新成功')
-      } else {
-        await request.post('/user/student', form.value)
-        message.success('新增成功')
-      }
-      showModal.value = false
-      page.value = 1
-      loadData()
-    } catch (e: any) {
-      message.error(e.message)
+const save = async () => {
+  try {
+    await formRef.value?.validate()
+  } catch {
+    return
+  }
+  try {
+    if (editingId.value) {
+      await request.put(`/user/student/${editingId.value}`, form.value)
+      message.success('更新成功')
+    } else {
+      await request.post('/user/student', form.value)
+      message.success('新增成功')
     }
-  })
+    page.value = 1
+    await loadData()
+    showModal.value = false
+  } catch (e: any) {
+    message.error(e.message || '保存失败')
+  }
 }
 
 const openAdd = () => {
@@ -131,7 +146,7 @@ onMounted(loadData)
         :columns="columns"
         :data="data"
         :loading="loading"
-        :pagination="{ page: page, pageSize: pageSize, itemCount: total, onChange: (p: number) => { page = p; loadData() } }"
+        :pagination="{ page: page, pageSize: pageSize, pageSizes: [10, 20, 50, 100], showSizePicker: true, showQuickJumper: true, prefix: ({ itemCount }: any) => `共 ${itemCount} 条`, onChange: (p: number) => { page = p; loadData() }, onUpdatePageSize: (size: number) => { pageSize = size; page = 1; loadData() } }"
         :bordered="false"
         :single-line="false"
       />
@@ -152,22 +167,22 @@ onMounted(loadData)
           <n-form-item-gi label="学号" path="studentNo">
             <n-input v-model:value="form.studentNo" />
           </n-form-item-gi>
-          <n-form-item-gi label="年级">
+          <n-form-item-gi label="年级" path="grade">
             <n-input v-model:value="form.grade" />
           </n-form-item-gi>
-          <n-form-item-gi label="专业">
+          <n-form-item-gi label="专业" path="major">
             <n-input v-model:value="form.major" />
           </n-form-item-gi>
-          <n-form-item-gi label="手机号">
+          <n-form-item-gi label="手机号" path="phone">
             <n-input v-model:value="form.phone" />
           </n-form-item-gi>
-          <n-form-item-gi label="邮箱">
+          <n-form-item-gi label="邮箱" path="email">
             <n-input v-model:value="form.email" />
           </n-form-item-gi>
-          <n-form-item-gi label="性别">
+          <n-form-item-gi label="性别" path="gender">
             <n-select v-model:value="form.gender" :options="[{ label: '男', value: 1 }, { label: '女', value: 2 }, { label: '未知', value: 0 }]" />
           </n-form-item-gi>
-          <n-form-item-gi label="入学年份">
+          <n-form-item-gi label="入学年份" path="enrollmentYear">
             <n-input-number v-model:value="form.enrollmentYear" :min="2000" :max="2030" />
           </n-form-item-gi>
         </n-grid>

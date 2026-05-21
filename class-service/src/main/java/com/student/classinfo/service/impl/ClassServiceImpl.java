@@ -59,6 +59,8 @@ public class ClassServiceImpl implements ClassService {
         info.setMaxStudent(dto.getMaxStudent() != null ? dto.getMaxStudent() : 50);
         info.setStatus(dto.getStatus() != null ? dto.getStatus() : 1);
         info.setEnrollmentYear(dto.getEnrollmentYear());
+        info.setStudentCount(0);
+        info.setDeleted(0);
         classInfoMapper.insert(info);
     }
 

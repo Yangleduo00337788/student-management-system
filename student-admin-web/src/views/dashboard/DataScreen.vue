@@ -36,8 +36,8 @@ const initCharts = (data: any) => {
   const trendChart = echarts.init(document.getElementById('trendChart'))
   const months = data.trendMonths || ['1月','2月','3月','4月','5月','6月']
   const avgScoresMap: Record<string, number> = {}
-  ;(data.avgScores || []).forEach((d: any) => { avgScoresMap[d.m] = d.avg_score })
-  const avgData = months.map((_: string, i: number) => avgScoresMap[i + 1] || 0)
+  ;(data.avgScores || []).forEach((d: any) => { avgScoresMap[d.month] = d.avg_score })
+  const avgData = months.map((m: string) => avgScoresMap[m] || 0)
   trendChart.setOption({
     tooltip: { trigger: 'axis' },
     legend: { data: ['平均分'], textStyle: { color: '#aaa' } },

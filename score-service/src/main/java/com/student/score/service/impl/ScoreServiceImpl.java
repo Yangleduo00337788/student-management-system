@@ -13,6 +13,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
 
 @Service
@@ -56,9 +58,19 @@ public class ScoreServiceImpl implements ScoreService {
         info.setUsualScore(dto.getUsualScore());
         info.setMidtermScore(dto.getMidtermScore());
         info.setFinalScore(dto.getFinalScore());
-        info.setTotalScore(dto.getTotalScore());
+        if (dto.getTotalScore() != null) {
+            info.setTotalScore(dto.getTotalScore());
+        } else {
+            double usual = dto.getUsualScore() != null ? dto.getUsualScore().doubleValue() : 0;
+            double midterm = dto.getMidtermScore() != null ? dto.getMidtermScore().doubleValue() : 0;
+            double final_ = dto.getFinalScore() != null ? dto.getFinalScore().doubleValue() : 0;
+            info.setTotalScore(BigDecimal.valueOf(usual * 0.2 + midterm * 0.3 + final_ * 0.5).setScale(1, RoundingMode.HALF_UP));
+        }
         info.setComment(dto.getComment());
         info.setStatus(dto.getStatus() != null ? dto.getStatus() : 0);
+        info.setSelectionId(dto.getSelectionId() != null ? dto.getSelectionId() : 0L);
+        info.setTeacherId(dto.getTeacherId() != null ? dto.getTeacherId() : 0L);
+        info.setDeleted(0);
         scoreInfoMapper.insert(info);
     }
 
@@ -70,9 +82,17 @@ public class ScoreServiceImpl implements ScoreService {
         info.setUsualScore(dto.getUsualScore());
         info.setMidtermScore(dto.getMidtermScore());
         info.setFinalScore(dto.getFinalScore());
-        info.setTotalScore(dto.getTotalScore());
+        if (dto.getTotalScore() != null) {
+            info.setTotalScore(dto.getTotalScore());
+        } else {
+            double usual = dto.getUsualScore() != null ? dto.getUsualScore().doubleValue() : 0;
+            double midterm = dto.getMidtermScore() != null ? dto.getMidtermScore().doubleValue() : 0;
+            double final_ = dto.getFinalScore() != null ? dto.getFinalScore().doubleValue() : 0;
+            info.setTotalScore(BigDecimal.valueOf(usual * 0.2 + midterm * 0.3 + final_ * 0.5).setScale(1, RoundingMode.HALF_UP));
+        }
         info.setComment(dto.getComment());
         info.setStatus(dto.getStatus());
+        if (dto.getTeacherId() != null) info.setTeacherId(dto.getTeacherId());
         scoreInfoMapper.update(info);
     }
 

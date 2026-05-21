@@ -2,30 +2,28 @@
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/store/auth'
-import { NCard, NGrid, NGi, NStatistic, NButton, NSpace, NTag, NIcon, NTimeline, NTimelineItem } from 'naive-ui'
+import { NCard, NGrid, NGi, NStatistic, NButton, NSpace, NTag, NIcon, NTimeline, NTimelineItem, NEmpty, NSpin } from 'naive-ui'
 import { useThemeStore } from '@/store/theme'
 import { aiRiskWarning } from '@/api/ai'
 import request from '@/utils/request'
 import type { RiskWarningVO } from '@/types/api'
-import { PeopleOutline, PersonOutline, BookOutline, SchoolOutline, AnalyticsOutline, AlertCircleOutline, ListOutline } from '@vicons/ionicons5'
+import { PeopleOutline, PersonOutline, BookOutline, SchoolOutline, AnalyticsOutline, AlertCircleOutline, ListOutline, CheckmarkCircleOutline } from '@vicons/ionicons5'
 
 const router = useRouter()
 const authStore = useAuthStore()
 const themeStore = useThemeStore()
 const riskData = ref<RiskWarningVO | null>(null)
+const riskError = ref(false)
+const riskLoading = ref(false)
 
 const studentCount = ref(0)
 const teacherCount = ref(0)
 const courseCount = ref(0)
 const classCount = ref(0)
-
-const activities = [
-  { time: '2025-05-20 14:30', content: '系统完成 AI 成绩预测任务', type: 'info' },
-  { time: '2025-05-20 10:15', content: '新增 3 名学生信息', type: 'success' },
-  { time: '2025-05-19 16:45', content: 'AI 风险预警：发现 2 个高风险学生', type: 'warning' },
-  { time: '2025-05-19 09:00', content: '成绩数据批量导入完成', type: 'info' },
-  { time: '2025-05-18 11:20', content: '系统自动备份完成', type: 'default' },
-]
+const todayLogins = ref(0)
+const activeTeachers = ref(0)
+const onlineStudents = ref(0)
+const activities = ref<any[]>([])
 
 const loadStats = async () => {
   try {
@@ -34,14 +32,22 @@ const loadStats = async () => {
     teacherCount.value = data.teacherCount || 0
     courseCount.value = data.courseCount || 0
     classCount.value = data.classCount || 0
+    todayLogins.value = data.todayLogins || 0
+    activeTeachers.value = data.activeTeachers || 0
+    onlineStudents.value = data.onlineStudents || 0
+  } catch (_) {}
+}
+
+const loadActivities = async () => {
+  try {
+    activities.value = await request.get('/user/dashboard/activities') || []
   } catch (_) {}
 }
 
 onMounted(async () => {
-  await loadStats()
-  try {
-    riskData.value = await aiRiskWarning()
-  } catch (_) {}
+  await Promise.all([loadStats(), loadActivities()])
+  riskLoading.value = true
+  aiRiskWarning().then(r => { riskData.value = r; riskError.value = false }).catch(() => { riskError.value = true }).finally(() => { riskLoading.value = false })
 })
 </script>
 
@@ -99,15 +105,15 @@ onMounted(async () => {
           <div class="grid grid-cols-2 gap-4">
             <div class="bg-blue-50 dark:bg-blue-900/20 rounded-xl p-4">
               <div class="text-sm text-gray-500">今日登录</div>
-              <div class="text-2xl font-bold text-blue-600">{{ studentCount.toLocaleString() }}</div>
+              <div class="text-2xl font-bold text-blue-600">{{ todayLogins.toLocaleString() }}</div>
             </div>
             <div class="bg-green-50 dark:bg-green-900/20 rounded-xl p-4">
               <div class="text-sm text-gray-500">活跃教师</div>
-              <div class="text-2xl font-bold text-green-600">{{ teacherCount.toLocaleString() }}</div>
+              <div class="text-2xl font-bold text-green-600">{{ activeTeachers.toLocaleString() }}</div>
             </div>
             <div class="bg-orange-50 dark:bg-orange-900/20 rounded-xl p-4">
               <div class="text-sm text-gray-500">在线学生</div>
-              <div class="text-2xl font-bold text-orange-600">—</div>
+              <div class="text-2xl font-bold text-orange-600">{{ onlineStudents.toLocaleString() }}</div>
             </div>
             <div class="bg-red-50 dark:bg-red-900/20 rounded-xl p-4">
               <div class="text-sm text-gray-500">风险预警</div>
@@ -116,7 +122,28 @@ onMounted(async () => {
           </div>
         </n-card>
 
-        <n-card v-if="riskData && riskData.totalRisks > 0">
+        <n-card v-if="riskLoading" class="mb-4">
+          <template #header>
+            <div class="flex items-center gap-2">
+              <n-icon size="20" color="#D03050"><alert-circle-outline /></n-icon>
+              <span class="font-semibold">AI 风险预警</span>
+            </div>
+          </template>
+          <div class="flex items-center gap-3 py-4">
+            <n-spin size="small" />
+            <span class="text-gray-500">AI 正在分析全体学生数据，请稍候...</span>
+          </div>
+        </n-card>
+        <n-card v-else-if="riskError" class="mb-4">
+          <template #header>
+            <div class="flex items-center gap-2">
+              <n-icon size="20" color="#D03050"><alert-circle-outline /></n-icon>
+              <span class="font-semibold">AI 风险预警</span>
+            </div>
+          </template>
+          <n-empty description="AI 服务暂不可用，请检查 ai-service 是否已启动" />
+        </n-card>
+        <n-card v-else-if="riskData && riskData.totalRisks > 0">
           <template #header>
             <div class="flex items-center gap-2">
               <n-icon size="20" color="#D03050"><alert-circle-outline /></n-icon>
@@ -135,6 +162,15 @@ onMounted(async () => {
             </div>
           </div>
         </n-card>
+        <n-card v-else-if="riskData && riskData.totalRisks === 0" class="mb-4">
+          <template #header>
+            <div class="flex items-center gap-2">
+              <n-icon size="20" color="#18A058"><checkmark-circle-outline /></n-icon>
+              <span class="font-semibold">AI 风险预警</span>
+            </div>
+          </template>
+          <n-empty description="暂无风险预警，所有学生学习情况良好" />
+        </n-card>
       </n-gi>
 
       <n-gi>
@@ -145,11 +181,12 @@ onMounted(async () => {
               <span class="font-semibold">最近动态</span>
             </div>
           </template>
-          <n-timeline>
-            <n-timeline-item v-for="act in activities" :key="act.content" :time="act.time" :type="act.type as any">
+          <n-timeline v-if="activities.length">
+            <n-timeline-item v-for="act in activities" :key="act.content + act.time" :time="act.time" :type="act.type as any">
               {{ act.content }}
             </n-timeline-item>
           </n-timeline>
+          <n-empty v-else description="暂无动态" />
         </n-card>
       </n-gi>
     </n-grid>

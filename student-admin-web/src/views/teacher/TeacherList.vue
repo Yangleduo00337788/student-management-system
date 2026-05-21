@@ -27,9 +27,21 @@ const form = ref({
 })
 
 const rules: FormRules = {
-  username: { required: true, message: '请输入用户名' },
-  realName: { required: true, message: '请输入真实姓名' },
-  teacherNo: { required: true, message: '请输入工号' },
+  username: { required: true, message: '请输入用户名', trigger: ['input', 'blur'] },
+  password: { required: true, message: '请输入密码', trigger: ['input', 'blur'] },
+  realName: [
+    { required: true, message: '请输入真实姓名', trigger: ['input', 'blur'] },
+    { min: 2, max: 20, message: '真实姓名长度 2-20 个字符', trigger: ['input', 'blur'] },
+  ],
+  teacherNo: [
+    { required: true, message: '请输入工号', trigger: ['input', 'blur'] },
+    { pattern: /^T\d{4,10}$/, message: '工号格式为 T + 4-10 位数字', trigger: ['input', 'blur'] },
+  ],
+  department: { required: true, message: '请输入院系', trigger: ['input', 'blur'] },
+  title: { required: true, message: '请选择职称', trigger: ['blur', 'change'] },
+  degree: { required: true, message: '请选择学历', trigger: ['blur', 'change'] },
+  phone: { pattern: /^1[3-9]\d{9}$/, message: '请输入正确的手机号', trigger: ['input', 'blur'] },
+  email: { type: 'email', message: '请输入正确的邮箱格式', trigger: ['input', 'blur'] },
 }
 
 const columns: DataTableColumns<TeacherVO> = [
@@ -69,26 +81,28 @@ const remove = async (id: number) => {
   try {
     await request.delete(`/user/teacher/${id}`)
     message.success('删除成功')
-    loadData()
+    await loadData()
   } catch (e: any) { message.error(e.message) }
 }
 
-const save = () => {
-  formRef.value?.validate(async (errors) => {
-    if (errors) return
-    try {
-      if (editingId.value) {
-        await request.put(`/user/teacher/${editingId.value}`, form.value)
-        message.success('更新成功')
-      } else {
-        await request.post('/user/teacher', form.value)
-        message.success('新增成功')
-      }
-      showModal.value = false
-      page.value = 1
-      loadData()
-    } catch (e: any) { message.error(e.message) }
-  })
+const save = async () => {
+  try {
+    await formRef.value?.validate()
+  } catch {
+    return
+  }
+  try {
+    if (editingId.value) {
+      await request.put(`/user/teacher/${editingId.value}`, form.value)
+      message.success('更新成功')
+    } else {
+      await request.post('/user/teacher', form.value)
+      message.success('新增成功')
+    }
+    page.value = 1
+    await loadData()
+    showModal.value = false
+  } catch (e: any) { message.error(e.message) }
 }
 
 const openAdd = () => {
@@ -122,7 +136,7 @@ onMounted(loadData)
         :columns="columns"
         :data="data"
         :loading="loading"
-        :pagination="{ page: page, pageSize: pageSize, itemCount: total, onChange: (p: number) => { page = p; loadData() } }"
+        :pagination="{ page: page, pageSize: pageSize, pageSizes: [10, 20, 50, 100], showSizePicker: true, showQuickJumper: true, prefix: ({ itemCount }: any) => `共 ${itemCount} 条`, onChange: (p: number) => { page = p; loadData() }, onUpdatePageSize: (size: number) => { pageSize = size; page = 1; loadData() } }"
         :bordered="false"
         :single-line="false"
       />
@@ -143,25 +157,25 @@ onMounted(loadData)
           <n-form-item-gi label="工号" path="teacherNo">
             <n-input v-model:value="form.teacherNo" />
           </n-form-item-gi>
-          <n-form-item-gi label="院系">
+          <n-form-item-gi label="院系" path="department">
             <n-input v-model:value="form.department" />
           </n-form-item-gi>
-          <n-form-item-gi label="职称">
+          <n-form-item-gi label="职称" path="title">
             <n-select v-model:value="form.title" :options="[
               { label: '教授', value: '教授' }, { label: '副教授', value: '副教授' },
               { label: '讲师', value: '讲师' }, { label: '助教', value: '助教' },
             ]" />
           </n-form-item-gi>
-          <n-form-item-gi label="学历">
+          <n-form-item-gi label="学历" path="degree">
             <n-select v-model:value="form.degree" :options="[
               { label: '博士', value: '博士' }, { label: '硕士', value: '硕士' },
               { label: '本科', value: '本科' },
             ]" />
           </n-form-item-gi>
-          <n-form-item-gi label="手机号">
+          <n-form-item-gi label="手机号" path="phone">
             <n-input v-model:value="form.phone" />
           </n-form-item-gi>
-          <n-form-item-gi label="邮箱">
+          <n-form-item-gi label="邮箱" path="email">
             <n-input v-model:value="form.email" />
           </n-form-item-gi>
         </n-grid>

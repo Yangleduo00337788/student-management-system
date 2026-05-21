@@ -3,7 +3,7 @@ import type { InternalAxiosRequestConfig } from 'axios'
 
 const request = axios.create({
   baseURL: '/api',
-  timeout: 30000,
+  timeout: 60000,
   headers: {
     'Content-Type': 'application/json',
   },

@@ -19,7 +19,8 @@ public interface AiScorePredictionMapper extends BaseMapper<AiScorePrediction> {
             "FROM course_selection cs WHERE cs.student_id = #{studentId} AND cs.status = 0), 100) AS attendance_rate, " +
             "COALESCE((SELECT si2.usual_score FROM score_info si2 WHERE si2.student_id = #{studentId} AND si2.course_id = #{courseId} LIMIT 1), 0) AS usual_score " +
             "FROM score_info si " +
-            "JOIN sys_user su ON si.student_id = su.id " +
+            "JOIN student_info st ON si.student_id = st.id " +
+            "JOIN sys_user su ON st.user_id = su.id " +
             "JOIN course_info ci ON si.course_id = ci.id " +
             "WHERE si.student_id = #{studentId} AND si.course_id = #{courseId} AND si.deleted = 0 " +
             "GROUP BY su.real_name, ci.course_name")

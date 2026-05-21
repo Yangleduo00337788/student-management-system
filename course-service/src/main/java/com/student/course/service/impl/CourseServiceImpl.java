@@ -66,6 +66,7 @@ public class CourseServiceImpl implements CourseService {
         info.setClassroom(dto.getClassroom());
         info.setExamType(dto.getExamType());
         info.setDescription(dto.getDescription());
+        info.setDeleted(0);
         courseInfoMapper.insert(info);
     }
 
@@ -98,5 +99,10 @@ public class CourseServiceImpl implements CourseService {
         CourseInfo info = courseInfoMapper.selectOneById(id);
         if (info == null) throw BusinessException.notFound();
         courseInfoMapper.deleteById(id);
+    }
+
+    @Override
+    public List<CourseVO> list() {
+        return courseInfoMapper.selectCourseVOList(null);
     }
 }

@@ -114,3 +114,29 @@ export interface RiskItem {
   description: string
   suggestion: string
 }
+
+export interface AnalysisVO {
+  studentId: number
+  studentName: string
+  className: string
+  avgScore: number
+  courseCount: number
+  attendanceRate: number
+  analysis: string
+  strengths: string
+  weaknesses: string
+  suggestion: string
+}
+
+export interface ScheduleVO {
+  advice: string
+  items: ScheduleItem[]
+}
+
+export interface ScheduleItem {
+  courseName: string
+  teacherName: string
+  suggestedTime: string
+  suggestedClassroom: string
+  reason: string
+}

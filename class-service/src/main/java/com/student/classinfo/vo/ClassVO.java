@@ -10,6 +10,7 @@ public class ClassVO {
     private String grade;
     private String major;
     private String department;
+    private Long headTeacherId;
     private String headTeacherName;
     private Integer studentCount;
     private Integer maxStudent;

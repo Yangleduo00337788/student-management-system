@@ -1,18 +1,22 @@
 package com.student.ai.service.impl;
 
+import cn.hutool.core.util.StrUtil;
 import com.student.ai.dto.CommentDTO;
 import com.student.ai.entity.AiCommentRecord;
 import com.student.ai.mapper.AiCommentRecordMapper;
+import com.student.ai.mapper.SysConfigMapper;
 import com.student.ai.service.AiCommentService;
 import com.student.ai.vo.CommentVO;
 import dev.langchain4j.data.message.AiMessage;
 import dev.langchain4j.data.message.SystemMessage;
 import dev.langchain4j.data.message.UserMessage;
 import dev.langchain4j.model.chat.ChatLanguageModel;
+import dev.langchain4j.model.openai.OpenAiChatModel;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.time.Duration;
 import java.util.Map;
 
 @Slf4j
@@ -22,6 +26,42 @@ public class AiCommentServiceImpl implements AiCommentService {
 
     private final ChatLanguageModel chatModel;
     private final AiCommentRecordMapper commentRecordMapper;
+    private final SysConfigMapper sysConfigMapper;
+
+    private ChatLanguageModel cachedModel;
+    private long lastModelRefresh = 0;
+
+    private ChatLanguageModel getDynamicModel() {
+        long now = System.currentTimeMillis();
+        if (cachedModel != null && now - lastModelRefresh < 300_000) {
+            return cachedModel;
+        }
+        try {
+            String apiKeyDef = sysConfigMapper.selectAiApiKey();
+            String apiKey = apiKeyDef != null ? apiKeyDef.trim() : "";
+            String modelNameDef = sysConfigMapper.selectAiModel();
+            String modelName = modelNameDef != null ? modelNameDef.trim() : "deepseek-chat";
+            String baseUrlDef = sysConfigMapper.selectAiApiUrl();
+            String baseUrl = baseUrlDef != null ? baseUrlDef.trim() : "https://api.deepseek.com";
+            log.info("AiComment 动态模型: apiKey len={} baseUrl={} model={}",
+                    apiKey.length(), baseUrl, modelName);
+            if (StrUtil.isNotBlank(apiKey) && apiKey.length() >= 8) {
+                cachedModel = OpenAiChatModel.builder()
+                        .apiKey(apiKey)
+                        .baseUrl(baseUrl)
+                        .modelName(modelName)
+                        .temperature(0.7)
+                        .maxTokens(4096)
+                        .timeout(Duration.ofSeconds(60))
+                        .build();
+                lastModelRefresh = now;
+                return cachedModel;
+            }
+        } catch (Exception e) {
+            log.warn("AiComment 读取 sys_config 失败，回退默认模型", e);
+        }
+        return chatModel;
+    }
 
     @Override
     public CommentVO generateComment(CommentDTO dto) {
@@ -44,17 +84,17 @@ public class AiCommentServiceImpl implements AiCommentService {
                 4. 字数100-200字
                 """,
                 dto.getCommentType().equals("semester") ? "学期" : "日常",
-                studentData.getOrDefault("student_name", ""),
+                studentData.getOrDefault("studentName", ""),
                 studentData.getOrDefault("grade", ""),
-                studentData.getOrDefault("class_name", ""),
-                studentData.getOrDefault("total_score", "N/A"),
-                studentData.getOrDefault("course_count", "0"),
-                studentData.getOrDefault("avg_score", "N/A")
+                studentData.getOrDefault("className", ""),
+                studentData.getOrDefault("totalScore", "N/A"),
+                studentData.getOrDefault("courseCount", "0"),
+                studentData.getOrDefault("avgScore", "N/A")
         );
 
         String aiComment;
         try {
-            AiMessage response = chatModel.generate(java.util.List.of(
+            AiMessage response = getDynamicModel().generate(java.util.List.of(
                     new SystemMessage("你是一位经验丰富的班主任，善于发现学生的优点并给出建设性建议。"),
                     new UserMessage(prompt)
             )).content();
@@ -73,11 +113,11 @@ public class AiCommentServiceImpl implements AiCommentService {
 
         CommentVO vo = new CommentVO();
         vo.setStudentId(dto.getStudentId());
-        vo.setStudentName((String) studentData.getOrDefault("student_name", ""));
+        vo.setStudentName((String) studentData.getOrDefault("studentName", ""));
         vo.setCommentType(dto.getCommentType());
         vo.setAiComment(aiComment);
-        vo.setTotalScore(String.valueOf(studentData.getOrDefault("total_score", "")));
-        vo.setPerformance("表现" + (studentData.getOrDefault("avg_score", "0")));
+        vo.setTotalScore(String.valueOf(studentData.getOrDefault("totalScore", "")));
+        vo.setPerformance("表现" + (studentData.getOrDefault("avgScore", "0")));
         return vo;
     }
 }

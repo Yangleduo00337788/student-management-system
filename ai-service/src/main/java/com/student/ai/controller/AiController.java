@@ -1,23 +1,16 @@
 package com.student.ai.controller;
 
-import com.student.ai.dto.ChatDTO;
-import com.student.ai.dto.CommentDTO;
-import com.student.ai.dto.RiskWarningDTO;
-import com.student.ai.dto.ScorePredictionDTO;
-import com.student.ai.service.AiChatService;
-import com.student.ai.service.AiCommentService;
-import com.student.ai.service.RiskWarningService;
-import com.student.ai.service.ScorePredictionService;
-import com.student.ai.vo.ChatVO;
-import com.student.ai.vo.CommentVO;
-import com.student.ai.vo.PredictionVO;
-import com.student.ai.vo.RiskWarningVO;
+import com.student.ai.dto.*;
+import com.student.ai.service.*;
+import com.student.ai.vo.*;
 import com.student.common.core.base.Result;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @Tag(name = "AI智能中心")
 @RestController
@@ -29,6 +22,8 @@ public class AiController {
     private final ScorePredictionService scorePredictionService;
     private final AiCommentService aiCommentService;
     private final RiskWarningService riskWarningService;
+    private final LearningAnalysisService learningAnalysisService;
+    private final ScheduleAdviceService scheduleAdviceService;
 
     @Operation(summary = "AI智能问答")
     @PostMapping("/chat")
@@ -54,9 +49,21 @@ public class AiController {
         return Result.success(riskWarningService.checkWarnings(dto));
     }
 
+    @Operation(summary = "AI学习分析")
+    @PostMapping("/analysis")
+    public Result<AnalysisVO> analyze(@Valid @RequestBody AnalysisDTO dto) {
+        return Result.success(learningAnalysisService.analyze(dto));
+    }
+
+    @Operation(summary = "AI智能排课")
+    @PostMapping("/schedule")
+    public Result<ScheduleVO> schedule(@RequestBody ScheduleDTO dto) {
+        return Result.success(scheduleAdviceService.generateAdvice(dto));
+    }
+
     @Operation(summary = "查询历史对话")
     @GetMapping("/history/{sessionId}")
-    public Result<java.util.List<com.student.ai.vo.ChatHistoryVO>> history(@PathVariable String sessionId) {
+    public Result<List<ChatHistoryVO>> history(@PathVariable String sessionId) {
         return Result.success(aiChatService.getHistory(sessionId));
     }
 }

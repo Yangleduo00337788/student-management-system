@@ -55,6 +55,12 @@ public class StudentServiceImpl implements StudentService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void create(StudentDTO dto) {
+        com.student.user.entity.SysUser existingUser = userMapper.selectOneByQuery(
+                com.mybatisflex.core.query.QueryWrapper.create()
+                        .eq("username", dto.getUsername()));
+        if (existingUser != null) {
+            throw new BusinessException(400, "用户名 '" + dto.getUsername() + "' 已存在");
+        }
         com.student.user.entity.SysUser user = new com.student.user.entity.SysUser();
         user.setUsername(dto.getUsername());
         user.setPassword(BCrypt.hashpw(dto.getPassword() != null ? dto.getPassword() : "123456"));
@@ -64,6 +70,7 @@ public class StudentServiceImpl implements StudentService {
         user.setGender(dto.getGender());
         user.setUserType(1);
         user.setStatus(1);
+        user.setDeleted(0);
         userMapper.insert(user);
 
         StudentInfo info = new StudentInfo();
@@ -78,6 +85,7 @@ public class StudentServiceImpl implements StudentService {
         info.setAddress(dto.getAddress());
         info.setParentName(dto.getParentName());
         info.setParentPhone(dto.getParentPhone());
+        info.setDeleted(0);
         studentInfoMapper.insert(info);
     }
 
@@ -94,8 +102,11 @@ public class StudentServiceImpl implements StudentService {
             user.setGender(dto.getGender());
             userMapper.update(user);
         }
+        info.setStudentNo(dto.getStudentNo());
         info.setClassId(dto.getClassId());
+        info.setGrade(dto.getGrade());
         info.setMajor(dto.getMajor());
+        info.setEnrollmentYear(dto.getEnrollmentYear());
         info.setIdCard(dto.getIdCard());
         info.setBirthDate(dto.getBirthDate());
         info.setAddress(dto.getAddress());

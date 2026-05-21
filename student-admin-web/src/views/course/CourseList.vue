@@ -21,7 +21,18 @@ const teacherOptions = ref<{ label: string; value: number }[]>([])
 
 const form = ref({ courseName: '', courseCode: '', teacherId: null as number | null, teacherName: '', credit: 3, semester: '', maxStudent: 100, status: 0 })
 
-const rules: FormRules = { courseName: { required: true, message: '请输入课程名称' }, courseCode: { required: true, message: '请输入课程编号' } }
+const rules: FormRules = {
+  courseName: [
+    { required: true, message: '请输入课程名称', trigger: ['input', 'blur'] },
+    { min: 2, max: 50, message: '课程名称长度 2-50 个字符', trigger: ['input', 'blur'] },
+  ],
+  courseCode: [
+    { required: true, message: '请输入课程编号', trigger: ['input', 'blur'] },
+    { pattern: /^[A-Za-z0-9]{2,20}$/, message: '课程编号为 2-20 位字母数字组合', trigger: ['input', 'blur'] },
+  ],
+  teacherId: { validator: (_rule: any, value: any) => value !== null && value !== undefined, message: '请选择授课教师', trigger: ['blur', 'change'] },
+  semester: { required: true, message: '请选择学期', trigger: ['blur', 'change'] },
+}
 
 const statusMap = ['未发布', '选课中', '授课中', '已结课']
 
@@ -63,31 +74,33 @@ const edit = (row: CourseVO) => {
 const loadTeachers = async () => {
   try {
     const res: any = await request.get('/user/teacher/page', { params: { page: 1, pageSize: 999 } })
-    teacherOptions.value = (res.records || []).map((t: any) => ({ label: t.realName, value: t.id }))
+    teacherOptions.value = (res.records || []).map((t: any) => ({ label: t.realName, value: t.userId }))
   } catch (_) {}
 }
 
 const remove = async (id: number) => {
-  try { await request.delete(`/course/${id}`); message.success('删除成功'); loadData() }
+  try { await request.delete(`/course/${id}`); message.success('删除成功'); await loadData() }
   catch (e: any) { message.error(e.message) }
 }
 
-const save = () => {
-  formRef.value?.validate(async (errors) => {
-    if (errors) return
-    try {
-      if (editingId.value) {
-        await request.put(`/course/${editingId.value}`, form.value)
-        message.success('更新成功')
-      } else {
-        await request.post('/course', form.value)
-        message.success('新增成功')
-      }
-      showModal.value = false
-      page.value = 1
-      loadData()
-    } catch (e: any) { message.error(e.message) }
-  })
+const save = async () => {
+  try {
+    await formRef.value?.validate()
+  } catch {
+    return
+  }
+  try {
+    if (editingId.value) {
+      await request.put(`/course/${editingId.value}`, form.value)
+      message.success('更新成功')
+    } else {
+      await request.post('/course', form.value)
+      message.success('新增成功')
+    }
+    page.value = 1
+    await loadData()
+    showModal.value = false
+  } catch (e: any) { message.error(e.message) }
 }
 
 const openAdd = () => {
@@ -121,7 +134,7 @@ onMounted(() => { loadData(); loadTeachers() })
         :columns="columns"
         :data="data"
         :loading="loading"
-        :pagination="{ page: page, pageSize: pageSize, itemCount: total, onChange: (p: number) => { page = p; loadData() } }"
+        :pagination="{ page: page, pageSize: pageSize, pageSizes: [10, 20, 50, 100], showSizePicker: true, showQuickJumper: true, prefix: ({ itemCount }: any) => `共 ${itemCount} 条`, onChange: (p: number) => { page = p; loadData() }, onUpdatePageSize: (size: number) => { pageSize = size; page = 1; loadData() } }"
         :bordered="false"
         :single-line="false"
       />
@@ -136,22 +149,22 @@ onMounted(() => { loadData(); loadTeachers() })
           <n-form-item-gi label="课程编号" path="courseCode">
             <n-input v-model:value="form.courseCode" />
           </n-form-item-gi>
-          <n-form-item-gi label="授课教师">
+          <n-form-item-gi label="授课教师" path="teacherId">
             <n-select v-model:value="form.teacherId" :options="teacherOptions" placeholder="请选择授课教师" filterable />
           </n-form-item-gi>
-          <n-form-item-gi label="学分">
+          <n-form-item-gi label="学分" path="credit">
             <n-input-number v-model:value="form.credit" :min="0.5" :max="20" :step="0.5" />
           </n-form-item-gi>
-          <n-form-item-gi label="学期">
+          <n-form-item-gi label="学期" path="semester">
             <n-select v-model:value="form.semester" :options="[
               { label: '2024-2025-1', value: '2024-2025-1' }, { label: '2024-2025-2', value: '2024-2025-2' },
               { label: '2025-2026-1', value: '2025-2026-1' }, { label: '2025-2026-2', value: '2025-2026-2' },
             ]" />
           </n-form-item-gi>
-          <n-form-item-gi label="人数上限">
+          <n-form-item-gi label="人数上限" path="maxStudent">
             <n-input-number v-model:value="form.maxStudent" :min="1" :max="500" />
           </n-form-item-gi>
-          <n-form-item-gi label="状态">
+          <n-form-item-gi label="状态" path="status">
             <n-select v-model:value="form.status" :options="[
               { label: '未发布', value: 0 }, { label: '选课中', value: 1 },
               { label: '授课中', value: 2 }, { label: '已结课', value: 3 },

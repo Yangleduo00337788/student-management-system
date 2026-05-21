@@ -11,6 +11,8 @@ const config = ref({
   logo: '',
   aiProvider: 'DeepSeek',
   aiModel: 'deepseek-chat',
+  aiApiKey: '',
+  aiApiUrl: 'https://api.deepseek.com/v1',
   enableRegistration: true,
   enableAiChat: true,
   enableRiskWarning: true,
@@ -33,6 +35,7 @@ const save = async () => {
   try {
     await request.put('/auth/config', config.value)
     message.success('保存成功')
+    await loadConfig()
   } catch (e: any) {
     message.error(e.message || '保存失败，请检查后端服务是否已启动')
   }
@@ -72,6 +75,12 @@ onMounted(loadConfig)
       </n-form-item>
       <n-form-item label="AI 模型">
         <n-input v-model:value="config.aiModel" />
+      </n-form-item>
+      <n-form-item label="API Key">
+        <n-input v-model:value="config.aiApiKey" type="password" show-password-on="click" placeholder="sk-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" />
+      </n-form-item>
+      <n-form-item label="API 地址">
+        <n-input v-model:value="config.aiApiUrl" placeholder="https://api.deepseek.com/v1" />
       </n-form-item>
 
       <n-divider />

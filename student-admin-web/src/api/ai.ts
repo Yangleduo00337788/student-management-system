@@ -19,3 +19,11 @@ export const aiRiskWarning = async (studentId?: number, classId?: number): Promi
 export const getChatHistory = async (sessionId: string): Promise<any> => {
   return request.get(`/ai/history/${sessionId}`) as any
 }
+
+export const aiAnalysis = async (studentId: number): Promise<any> => {
+  return request.post('/ai/analysis', { studentId }) as any
+}
+
+export const aiSchedule = async (grade?: string, semester?: string): Promise<any> => {
+  return request.post('/ai/schedule', { grade, semester }) as any
+}

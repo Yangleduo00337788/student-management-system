@@ -12,4 +12,6 @@ public interface MessageService {
     void markRead(Long id);
     void markAllRead();
     void sendMessage(Long receiverId, String title, String content, String messageType);
+    void sendAll(String title, String content, String messageType);
+    void deleteMessage(Long id);
 }

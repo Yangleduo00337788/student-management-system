@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, h } from 'vue'
-import { NCard, NDataTable, NButton, NIcon, NSpace, NTag, NModal, NP, useMessage, NEmpty } from 'naive-ui'
-import { RefreshOutline, CheckmarkOutline, TrashOutline, NotificationsOutline } from '@vicons/ionicons5'
+import { NCard, NDataTable, NButton, NIcon, NSpace, NTag, NModal, NForm, NFormItem, NInput, NSelect, NCheckbox, useMessage, NEmpty } from 'naive-ui'
+import { RefreshOutline, CheckmarkOutline, TrashOutline, NotificationsOutline, SendOutline } from '@vicons/ionicons5'
 import type { DataTableColumns } from 'naive-ui'
 import request from '@/utils/request'
 
@@ -14,6 +14,46 @@ const pageSize = ref(10)
 const loading = ref(false)
 const detailModal = ref(false)
 const currentMsg = ref<MessageVO | null>(null)
+
+const sendModal = ref(false)
+const sendToAll = ref(false)
+const sendForm = ref({ receiverId: null as number | null, title: '', content: '', messageType: 'system' })
+const userOptions = ref<{ label: string; value: number }[]>([])
+
+const loadUsers = async () => {
+  try {
+    const res: any = await request.get('/user/student/list')
+    userOptions.value = (res || []).map((u: any) => ({ label: u.realName || u.username, value: u.userId }))
+  } catch (_) {}
+}
+
+const openSend = () => {
+  sendForm.value = { receiverId: null, title: '', content: '', messageType: 'system' }
+  sendToAll.value = false
+  loadUsers()
+  sendModal.value = true
+}
+
+const doSend = async () => {
+  if (!sendForm.value.title || !sendForm.value.content) {
+    message.warning('请完善发送信息')
+    return
+  }
+  if (!sendToAll.value && !sendForm.value.receiverId) {
+    message.warning('请选择接收人或勾选"全体用户"')
+    return
+  }
+  try {
+    if (sendToAll.value) {
+      await request.post('/message/send-all', sendForm.value)
+    } else {
+      await request.post('/message', sendForm.value)
+    }
+    message.success('发送成功')
+    sendModal.value = false
+    await loadData()
+  } catch (e: any) { message.error(e.message) }
+}
 
 const columns: DataTableColumns<MessageVO> = [
   { title: '标题', key: 'title', ellipsis: true },
@@ -55,7 +95,7 @@ const markAsRead = async (id: number) => {
   try {
     await request.put(`/message/${id}/read`)
     message.success('已标记为已读')
-    loadData()
+    await loadData()
   } catch (e: any) { message.error(e.message) }
 }
 
@@ -63,7 +103,7 @@ const remove = async (id: number) => {
   try {
     await request.delete(`/message/${id}`)
     message.success('删除成功')
-    loadData()
+    await loadData()
   } catch (e: any) { message.error(e.message) }
 }
 
@@ -87,11 +127,15 @@ onMounted(loadData)
           <h3 class="text-lg font-semibold">消息通知</h3>
         </div>
         <n-space>
+          <n-button type="success" @click="openSend">
+            <template #icon><n-icon><send-outline /></n-icon></template>
+            发送消息
+          </n-button>
           <n-button @click="markAllRead">
             <template #icon><n-icon><checkmark-outline /></n-icon></template>
             全部已读
           </n-button>
-          <n-button type="success" @click="loadData">
+          <n-button @click="loadData">
             <template #icon><n-icon><refresh-outline /></n-icon></template>
             刷新
           </n-button>
@@ -102,11 +146,34 @@ onMounted(loadData)
         :columns="columns"
         :data="data"
         :loading="loading"
-        :pagination="{ page: page, pageSize: pageSize, itemCount: total, onChange: (p: number) => { page = p; loadData() } }"
+        :pagination="{ page: page, pageSize: pageSize, pageSizes: [10, 20, 50, 100], showSizePicker: true, showQuickJumper: true, prefix: ({ itemCount }: any) => `共 ${itemCount} 条`, onChange: (p: number) => { page = p; loadData() }, onUpdatePageSize: (size: number) => { pageSize = size; page = 1; loadData() } }"
         :bordered="false"
         :single-line="false"
       />
     </n-card>
+
+    <n-modal v-model:show="sendModal" title="发送消息" preset="card" style="width: 500px">
+      <n-form label-placement="top">
+        <n-form-item label="接收人" v-if="!sendToAll">
+          <n-select v-model:value="sendForm.receiverId" :options="userOptions" filterable placeholder="选择用户" :disabled="sendToAll" />
+        </n-form-item>
+        <n-form-item>
+          <n-checkbox v-model:checked="sendToAll">发送给全体用户</n-checkbox>
+        </n-form-item>
+        <n-form-item label="标题">
+          <n-input v-model:value="sendForm.title" placeholder="消息标题" />
+        </n-form-item>
+        <n-form-item label="内容">
+          <n-input v-model:value="sendForm.content" type="textarea" :rows="4" placeholder="消息内容" />
+        </n-form-item>
+      </n-form>
+      <template #footer>
+        <n-space justify="end">
+          <n-button @click="sendModal = false">取消</n-button>
+          <n-button type="success" @click="doSend">发送</n-button>
+        </n-space>
+      </template>
+    </n-modal>
 
     <n-modal v-model:show="detailModal" title="消息详情" preset="card" style="width: 500px">
       <div v-if="currentMsg">

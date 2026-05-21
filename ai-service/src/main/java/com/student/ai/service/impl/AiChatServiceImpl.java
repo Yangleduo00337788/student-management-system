@@ -6,6 +6,7 @@ import cn.hutool.core.util.StrUtil;
 import com.student.ai.dto.ChatDTO;
 import com.student.ai.entity.AiChatRecord;
 import com.student.ai.mapper.AiChatRecordMapper;
+import com.student.ai.mapper.SysConfigMapper;
 import com.student.ai.service.AiChatService;
 import com.student.ai.vo.ChatVO;
 import dev.langchain4j.data.message.AiMessage;
@@ -14,12 +15,14 @@ import dev.langchain4j.data.message.UserMessage;
 import dev.langchain4j.memory.chat.MessageWindowChatMemory;
 import dev.langchain4j.model.chat.ChatLanguageModel;
 import dev.langchain4j.model.chat.StreamingChatLanguageModel;
+import dev.langchain4j.model.openai.OpenAiChatModel;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import com.student.ai.vo.ChatHistoryVO;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -31,6 +34,46 @@ public class AiChatServiceImpl implements AiChatService {
     private final ChatLanguageModel chatModel;
     private final StreamingChatLanguageModel streamingModel;
     private final AiChatRecordMapper chatRecordMapper;
+    private final SysConfigMapper sysConfigMapper;
+
+    private ChatLanguageModel cachedModel;
+    private long lastModelRefresh = 0;
+
+    private ChatLanguageModel getDynamicModel() {
+        long now = System.currentTimeMillis();
+        if (cachedModel != null && now - lastModelRefresh < 300_000) {
+            return cachedModel;
+        }
+        try {
+            String apiKeyDef = sysConfigMapper.selectAiApiKey();
+            String apiKey = apiKeyDef != null ? apiKeyDef.trim() : "";
+            String modelNameDef = sysConfigMapper.selectAiModel();
+            String modelName = modelNameDef != null ? modelNameDef.trim() : "deepseek-chat";
+            String baseUrlDef = sysConfigMapper.selectAiApiUrl();
+            String baseUrl = baseUrlDef != null ? baseUrlDef.trim() : "https://api.deepseek.com";
+            log.info("动态模型: apiKey len={} suffix=****{} baseUrl={} model={}",
+                    apiKey.length(),
+                    apiKey.length() > 4 ? apiKey.substring(apiKey.length() - 4) : "??",
+                    baseUrl, modelName);
+            if (StrUtil.isNotBlank(apiKey) && apiKey.length() >= 8) {
+                cachedModel = OpenAiChatModel.builder()
+                        .apiKey(apiKey)
+                        .baseUrl(baseUrl)
+                        .modelName(modelName)
+                        .temperature(0.7)
+                        .maxTokens(4096)
+                        .timeout(Duration.ofSeconds(60))
+                        .build();
+                lastModelRefresh = now;
+                return cachedModel;
+            } else {
+                log.warn("API Key 太短或为空 (len={}), 回退到默认模型", apiKey.length());
+            }
+        } catch (Exception e) {
+            log.warn("读取 sys_config 失败，回退默认模型", e);
+        }
+        return chatModel;
+    }
 
     private static final String SYSTEM_PROMPT = """
             你是"AI智慧学生管理系统"的智能助手，名为"Student AI"。
@@ -70,7 +113,8 @@ public class AiChatServiceImpl implements AiChatService {
 
         memory.add(new UserMessage(dto.getMessage()));
 
-        AiMessage response = chatModel.generate(memory.messages()).content();
+        ChatLanguageModel model = getDynamicModel();
+        AiMessage response = model.generate(memory.messages()).content();
 
         Long userId = null;
         try {

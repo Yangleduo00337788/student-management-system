@@ -12,6 +12,8 @@ public class ScoreDTO {
     private BigDecimal midtermScore;
     private BigDecimal finalScore;
     private BigDecimal totalScore;
+    private Long selectionId;
+    private Long teacherId;
     private String comment;
     private Integer status;
 }

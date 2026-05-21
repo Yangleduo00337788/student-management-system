@@ -9,6 +9,7 @@ import com.student.course.vo.CourseVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
@@ -52,5 +53,11 @@ public class CourseController {
     public Result<String> delete(@PathVariable Long id) {
         courseService.delete(id);
         return Result.success("删除成功");
+    }
+
+    @Operation(summary = "获取全部课程列表")
+    @GetMapping("/list")
+    public Result<List<CourseVO>> list() {
+        return Result.success(courseService.list());
     }
 }

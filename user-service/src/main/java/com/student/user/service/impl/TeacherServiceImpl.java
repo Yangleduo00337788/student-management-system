@@ -53,6 +53,12 @@ public class TeacherServiceImpl implements TeacherService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void create(TeacherDTO dto) {
+        SysUser existingUser = userMapper.selectOneByQuery(
+                com.mybatisflex.core.query.QueryWrapper.create()
+                        .eq("username", dto.getUsername()));
+        if (existingUser != null) {
+            throw new BusinessException(400, "用户名 '" + dto.getUsername() + "' 已存在");
+        }
         SysUser user = new SysUser();
         user.setUsername(dto.getUsername());
         user.setPassword(BCrypt.hashpw(dto.getPassword() != null ? dto.getPassword() : "123456"));
@@ -62,6 +68,7 @@ public class TeacherServiceImpl implements TeacherService {
         user.setGender(dto.getGender());
         user.setUserType(2);
         user.setStatus(1);
+        user.setDeleted(0);
         userMapper.insert(user);
 
         TeacherInfo info = new TeacherInfo();
@@ -71,6 +78,7 @@ public class TeacherServiceImpl implements TeacherService {
         info.setTitle(dto.getTitle());
         info.setDegree(dto.getDegree());
         info.setSpecialty(dto.getSpecialty());
+        info.setDeleted(0);
         teacherInfoMapper.insert(info);
     }
 

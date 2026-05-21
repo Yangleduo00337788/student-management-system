@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { ref, onMounted, h } from 'vue'
-import { NCard, NDataTable, NButton, NIcon, NSpace, NInput, NTag, NModal, NForm, NFormItemGi, NGrid, NInputNumber, useMessage, NPopconfirm } from 'naive-ui'
+import { NCard, NDataTable, NButton, NIcon, NSpace, NInput, NTag, NModal, NForm, NFormItemGi, NGrid, NInputNumber, NSelect, useMessage, NPopconfirm } from 'naive-ui'
 import { AddOutline, PencilOutline, TrashOutline, SearchOutline } from '@vicons/ionicons5'
 import type { DataTableColumns, FormInst, FormRules } from 'naive-ui'
 import request from '@/utils/request'
 
-interface ClassVO { id: number; className: string; grade: string; major: string; department: string; headTeacherName: string; studentCount: number; maxStudent: number; status: number }
+interface ClassVO { id: number; className: string; grade: string; major: string; department: string; headTeacherId: number; headTeacherName: string; studentCount: number; maxStudent: number; status: number }
 
 const message = useMessage()
 const data = ref<ClassVO[]>([])
@@ -17,10 +17,27 @@ const searchName = ref('')
 const showModal = ref(false)
 const editingId = ref<number | null>(null)
 const formRef = ref<FormInst | null>(null)
+const teacherOptions = ref<{ label: string; value: number }[]>([])
 
-const form = ref({ className: '', grade: '', major: '', department: '', headTeacherName: '', maxStudent: 50, status: 1 })
+const form = ref({ className: '', grade: '', major: '', department: '', headTeacherId: null as number | null, maxStudent: 50, status: 1, enrollmentYear: null as number | null })
 
-const rules: FormRules = { className: { required: true, message: '请输入班级名称' } }
+const rules: FormRules = {
+  className: [
+    { required: true, message: '请输入班级名称', trigger: ['input', 'blur'] },
+    { min: 2, max: 30, message: '班级名称长度 2-30 个字符', trigger: ['input', 'blur'] },
+  ],
+  grade: { required: true, message: '请输入年级', trigger: ['input', 'blur'] },
+  major: { required: true, message: '请输入专业', trigger: ['input', 'blur'] },
+  department: { required: true, message: '请输入院系', trigger: ['input', 'blur'] },
+  headTeacherId: { validator: (_rule: any, value: any) => value !== null && value !== undefined, message: '请选择班主任', trigger: ['blur', 'change'] },
+}
+
+const loadTeachers = async () => {
+  try {
+    const res: any = await request.get('/user/teacher/page', { params: { page: 1, pageSize: 999 } })
+    teacherOptions.value = (res.records || []).map((t: any) => ({ label: t.realName, value: t.userId }))
+  } catch (_) {}
+}
 
 const columns: DataTableColumns<ClassVO> = [
   { title: '班级名称', key: 'className' },
@@ -54,40 +71,42 @@ const loadData = async () => {
 
 const edit = (row: ClassVO) => {
   editingId.value = row.id
-  form.value = { className: row.className, grade: row.grade, major: row.major, department: row.department, headTeacherName: row.headTeacherName, maxStudent: row.maxStudent, status: row.status }
+  form.value = { className: row.className, grade: row.grade, major: row.major, department: row.department, headTeacherId: (row as any).headTeacherId, maxStudent: row.maxStudent, status: row.status, enrollmentYear: (row as any).enrollmentYear }
   showModal.value = true
 }
 
 const remove = async (id: number) => {
-  try { await request.delete(`/class/${id}`); message.success('删除成功'); loadData() }
+  try { await request.delete(`/class/${id}`); message.success('删除成功'); await loadData() }
   catch (e: any) { message.error(e.message) }
 }
 
-const save = () => {
-  formRef.value?.validate(async (errors) => {
-    if (errors) return
-    try {
-      if (editingId.value) {
-        await request.put(`/class/${editingId.value}`, form.value)
-        message.success('更新成功')
-      } else {
-        await request.post('/class', form.value)
-        message.success('新增成功')
-      }
-      showModal.value = false
-      page.value = 1
-      loadData()
-    } catch (e: any) { message.error(e.message) }
-  })
+const save = async () => {
+  try {
+    await formRef.value?.validate()
+  } catch {
+    return
+  }
+  try {
+    if (editingId.value) {
+      await request.put(`/class/${editingId.value}`, form.value)
+      message.success('更新成功')
+    } else {
+      await request.post('/class', form.value)
+      message.success('新增成功')
+    }
+    page.value = 1
+    await loadData()
+    showModal.value = false
+  } catch (e: any) { message.error(e.message) }
 }
 
 const openAdd = () => {
   editingId.value = null
-  form.value = { className: '', grade: '', major: '', department: '', headTeacherName: '', maxStudent: 50, status: 1 }
+  form.value = { className: '', grade: '', major: '', department: '', headTeacherId: null, maxStudent: 50, status: 1, enrollmentYear: null }
   showModal.value = true
 }
 
-onMounted(loadData)
+onMounted(() => { loadData(); loadTeachers() })
 </script>
 
 <template>
@@ -112,7 +131,7 @@ onMounted(loadData)
         :columns="columns"
         :data="data"
         :loading="loading"
-        :pagination="{ page: page, pageSize: pageSize, itemCount: total, onChange: (p: number) => { page = p; loadData() } }"
+        :pagination="{ page: page, pageSize: pageSize, pageSizes: [10, 20, 50, 100], showSizePicker: true, showQuickJumper: true, prefix: ({ itemCount }: any) => `共 ${itemCount} 条`, onChange: (p: number) => { page = p; loadData() }, onUpdatePageSize: (size: number) => { pageSize = size; page = 1; loadData() } }"
         :bordered="false"
         :single-line="false"
       />
@@ -124,20 +143,29 @@ onMounted(loadData)
           <n-form-item-gi label="班级名称" path="className">
             <n-input v-model:value="form.className" />
           </n-form-item-gi>
-          <n-form-item-gi label="年级">
+          <n-form-item-gi label="年级" path="grade">
             <n-input v-model:value="form.grade" />
           </n-form-item-gi>
-          <n-form-item-gi label="专业">
+          <n-form-item-gi label="专业" path="major">
             <n-input v-model:value="form.major" />
           </n-form-item-gi>
-          <n-form-item-gi label="院系">
+          <n-form-item-gi label="院系" path="department">
             <n-input v-model:value="form.department" />
           </n-form-item-gi>
-          <n-form-item-gi label="班主任">
-            <n-input v-model:value="form.headTeacherName" />
+          <n-form-item-gi label="班主任" path="headTeacherId">
+            <n-select v-model:value="form.headTeacherId" :options="teacherOptions" placeholder="请选择班主任" filterable clearable />
           </n-form-item-gi>
-          <n-form-item-gi label="人数上限">
+          <n-form-item-gi label="入学年份" path="enrollmentYear">
+            <n-input-number v-model:value="form.enrollmentYear" :min="2000" :max="2099" :step="1" placeholder="如 2024" />
+          </n-form-item-gi>
+          <n-form-item-gi label="人数上限" path="maxStudent">
             <n-input-number v-model:value="form.maxStudent" :min="1" :max="200" />
+          </n-form-item-gi>
+          <n-form-item-gi label="状态" path="status">
+            <n-select v-model:value="form.status" :options="[
+              { label: '在读', value: 1 },
+              { label: '毕业', value: 0 },
+            ]" />
           </n-form-item-gi>
         </n-grid>
       </n-form>

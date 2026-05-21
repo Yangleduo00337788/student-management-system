@@ -80,6 +80,25 @@ public class MessageServiceImpl implements MessageService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    public void sendAll(String title, String content, String messageType) {
+        List<Long> userIds = sysMessageMapper.selectAllUserIds();
+        Long senderId = getCurrentUserId();
+        for (Long userId : userIds) {
+            if (userId.equals(senderId)) continue;
+            SysMessage msg = new SysMessage();
+            msg.setSenderId(senderId);
+            msg.setReceiverId(userId);
+            msg.setTitle(title);
+            msg.setContent(content);
+            msg.setMessageType(messageType);
+            msg.setIsRead(0);
+            msg.setDeleted(0);
+            sysMessageMapper.insert(msg);
+        }
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
     public void sendMessage(Long receiverId, String title, String content, String messageType) {
         SysMessage msg = new SysMessage();
         msg.setSenderId(getCurrentUserId());
@@ -88,7 +107,16 @@ public class MessageServiceImpl implements MessageService {
         msg.setContent(content);
         msg.setMessageType(messageType);
         msg.setIsRead(0);
+        msg.setDeleted(0);
         sysMessageMapper.insert(msg);
+    }
+
+    @Override
+    public void deleteMessage(Long id) {
+        SysMessage msg = sysMessageMapper.selectOneById(id);
+        if (msg != null && msg.getReceiverId().equals(getCurrentUserId())) {
+            sysMessageMapper.deleteById(id);
+        }
     }
 
     private MessageVO toVO(SysMessage entity) {

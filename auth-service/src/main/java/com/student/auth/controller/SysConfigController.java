@@ -60,11 +60,23 @@ public class SysConfigController {
                 existing.setConfigValue(value);
                 sysConfigMapper.update(existing);
             } else {
-                SysConfig newCfg = new SysConfig();
-                newCfg.setConfigKey(key);
-                newCfg.setConfigValue(value);
-                newCfg.setConfigGroup("system");
-                sysConfigMapper.insert(newCfg);
+                SysConfig stale = sysConfigMapper.selectOneByQuery(
+                        com.mybatisflex.core.query.QueryWrapper.create()
+                                .eq("config_key", key));
+                if (stale != null) {
+                    stale.setConfigValue(value);
+                    stale.setStatus(1);
+                    stale.setDeleted(0);
+                    sysConfigMapper.update(stale);
+                } else {
+                    SysConfig newCfg = new SysConfig();
+                    newCfg.setConfigKey(key);
+                    newCfg.setConfigValue(value);
+                    newCfg.setConfigGroup("system");
+                    newCfg.setStatus(1);
+                    newCfg.setDeleted(0);
+                    sysConfigMapper.insert(newCfg);
+                }
             }
         }
         return Result.success("保存成功");

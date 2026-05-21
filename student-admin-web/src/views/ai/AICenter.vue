@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { NCard, NButton, NSpace, NTag, NIcon } from 'naive-ui'
+import { NCard, NButton, NSpace, NTag, NIcon, useMessage } from 'naive-ui'
 import { SparklesOutline, ChatbubblesOutline, TrendingUpOutline, AlertCircleOutline, DocumentTextOutline, AnalyticsOutline, CalendarOutline, BulbOutline } from '@vicons/ionicons5'
 
 const router = useRouter()
+const message = useMessage()
 
 const features = [
   { title: 'AI 智能问答', desc: '校园知识问答、学习建议、课程咨询', icon: ChatbubblesOutline, color: '#2080F0', path: '/ai/chat' },
@@ -18,6 +19,18 @@ const features = [
 const handleAction = (feature: any) => {
   if (feature.path) {
     router.push(feature.path)
+  } else if (feature.action === 'predict') {
+    router.push('/score')
+  } else if (feature.action === 'risk') {
+    router.push('/dashboard')
+  } else if (feature.action === 'comment') {
+    router.push('/ai/comment')
+  } else if (feature.action === 'analysis') {
+    router.push('/ai/analysis')
+  } else if (feature.action === 'schedule') {
+    router.push('/ai/schedule')
+  } else {
+    message.info('功能开发中，敬请期待')
   }
 }
 </script>
