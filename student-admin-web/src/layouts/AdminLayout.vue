@@ -44,8 +44,8 @@ const themeStore = useThemeStore()
 const authStore = useAuthStore()
 
 const menuOptions = computed(() => [
-  { label: '工作台', key: '/dashboard', icon: () => h(GridOutline) },
-  { label: '数据大屏', key: '/dashboard/data-screen', icon: () => h(BarChartOutline) },
+  { label: '工作台', key: '/dashboard', icon: () => h(GridOutline), show: authStore.hasPermission('dashboard') },
+  { label: '数据大屏', key: '/dashboard/data-screen', icon: () => h(BarChartOutline), show: authStore.hasPermission('dashboard:screen') },
   { label: '学生管理', key: '/student', icon: () => h(PeopleOutline), show: authStore.hasPermission('student:list') },
   { label: '教师管理', key: '/teacher', icon: () => h(PersonOutline), show: authStore.hasPermission('teacher:list') },
   { label: '班级管理', key: '/class', icon: () => h(SchoolOutline), show: authStore.hasPermission('class:list') },
@@ -53,15 +53,16 @@ const menuOptions = computed(() => [
   { label: '成绩管理', key: '/score', icon: () => h(DocumentTextOutline), show: authStore.hasPermission('score:list') },
   {
     label: 'AI 智能中心', key: 'ai-group', icon: () => h(SparklesOutline),
+    show: authStore.hasPermission('ai'),
     children: [
-      { label: 'AI 对话', key: '/ai/chat', icon: () => h(ChatbubblesOutline) },
+      { label: 'AI 对话', key: '/ai/chat', icon: () => h(ChatbubblesOutline), show: authStore.hasPermission('ai:chat') },
       { label: 'AI 分析', key: '/ai', icon: () => h(SparklesOutline) },
     ],
   },
-  { label: '公告管理', key: '/notice', icon: () => h(NotificationsOutline) },
-  { label: '操作日志', key: '/oper-log', icon: () => h(DocumentTextOutline) },
-  { label: '消息通知', key: '/message', icon: () => h(NotificationsOutline) },
-  { label: '文件管理', key: '/file', icon: () => h(FolderOutline) },
+  { label: '公告管理', key: '/notice', icon: () => h(NotificationsOutline), show: authStore.hasPermission('notice:list') },
+  { label: '操作日志', key: '/oper-log', icon: () => h(DocumentTextOutline), show: authStore.hasPermission('operlog:list') },
+  { label: '消息通知', key: '/message', icon: () => h(NotificationsOutline), show: authStore.hasPermission('message:list') },
+  { label: '文件管理', key: '/file', icon: () => h(FolderOutline), show: authStore.hasPermission('file:list') },
   { label: '系统设置', key: '/system', icon: () => h(SettingsOutline), show: authStore.hasPermission('system:config') },
 ].filter(m => m.show !== false))
 
@@ -73,6 +74,8 @@ const userRole = computed(() => {
   if (roles.includes('ROLE_STUDENT')) return '学生'
   return roles[0]
 })
+
+const isDark = () => themeStore.darkMode
 
 const itemStyle = (color: string) => ({
   display: 'flex', alignItems: 'center', gap: '10px',
@@ -87,14 +90,14 @@ const renderItem = (label: string, key: string, icon: any, color: string) => ({
   render: () => h('div', {
     style: itemStyle(color),
     onClick: () => handleDropdownSelect(key),
-    onMouseenter: (e: any) => { e.currentTarget.style.background = '#f0f0f0' },
+    onMouseenter: (e: any) => { e.currentTarget.style.background = isDark() ? '#2a2a3e' : '#f0f0f0' },
     onMouseleave: (e: any) => { e.currentTarget.style.background = 'transparent' },
   }, [
     h('div', {
       style: {
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         width: '28px', height: '28px', borderRadius: '8px',
-        background: color === '#d03050' ? '#fff1f0' : '#f0f5ff',
+        background: isDark() ? '#2a2a3e' : (color === '#d03050' ? '#fff1f0' : '#f0f5ff'),
         fontSize: '16px', color,
       },
     }, [h(icon)]),
@@ -109,7 +112,7 @@ const dropdownOptions = computed(() => [
     render: () => h('div', {
       style: {
         display: 'flex', alignItems: 'center', gap: '12px',
-        padding: '12px 14px 14px', borderBottom: '1px solid #efefef',
+        padding: '12px 14px 14px', borderBottom: `1px solid ${isDark() ? '#333' : '#efefef'}`,
         minWidth: '200px',
       },
     }, [
@@ -121,10 +124,10 @@ const dropdownOptions = computed(() => [
       }),
       h('div', { style: { lineHeight: 1.4 } }, [
         h('div', {
-          style: { fontWeight: 600, fontSize: '15px' },
+          style: { fontWeight: 600, fontSize: '15px', color: isDark() ? '#e0e0e0' : '#333' },
         }, authStore.userInfo?.realName || authStore.userInfo?.username),
         h('div', {
-          style: { fontSize: '12px', opacity: 0.5, marginTop: '1px' },
+          style: { fontSize: '12px', opacity: 0.5, marginTop: '1px', color: isDark() ? '#aaa' : '#666' },
         }, userRole.value),
       ]),
     ]),

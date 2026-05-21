@@ -8,8 +8,10 @@ import {
 } from 'naive-ui'
 import { AddOutline, PencilOutline, TrashOutline, SearchOutline, DownloadOutline } from '@vicons/ionicons5'
 import type { DataTableColumns, FormInst, FormRules } from 'naive-ui'
+import { useAuthStore } from '@/store/auth'
 import request from '@/utils/request'
 import type { StudentVO } from '@/types/api'
+const authStore = useAuthStore()
 
 const router = useRouter()
 const message = useMessage()
@@ -59,8 +61,8 @@ const columns: DataTableColumns<StudentVO> = [
   { title: '邮箱', key: 'email', ellipsis: true },
   { title: '状态', key: 'status', width: 80, render: (row) => h(NTag, { type: row.status === 1 ? 'success' : 'error', size: 'small' }, { default: () => row.status === 1 ? '启用' : '禁用' }) },
   { title: '操作', key: 'actions', width: 150,     render: (row) => h(NSpace, {}, { default: () => [
-    h(NButton, { size: 'tiny', type: 'success', onClick: () => edit(row) }, { default: () => '编辑', icon: () => h(PencilOutline) }),
-    h(NPopconfirm, { onPositiveClick: () => remove(row.id) }, { default: () => '确认删除?', trigger: () => h(NButton, { size: 'tiny', type: 'error', onClick: () => {} }, { default: () => '删除', icon: () => h(TrashOutline) }) }),
+    ...(authStore.hasPermission('student:edit') ? [h(NButton, { size: 'tiny', type: 'success', onClick: () => edit(row) }, { default: () => '编辑', icon: () => h(PencilOutline) })] : []),
+    ...(authStore.hasPermission('student:delete') ? [h(NPopconfirm, { onPositiveClick: () => remove(row.id) }, { default: () => '确认删除?', trigger: () => h(NButton, { size: 'tiny', type: 'error', onClick: () => {} }, { default: () => '删除', icon: () => h(TrashOutline) }) })] : []),
   ]})},
 ]
 
@@ -136,7 +138,7 @@ onMounted(loadData)
           </n-button>
           <n-button @click="searchName = ''; loadData()">重置</n-button>
         </div>
-        <n-button type="success" @click="openAdd">
+        <n-button v-if="authStore.hasPermission('student:add')" type="success" @click="openAdd">
           <template #icon><n-icon><add-outline /></n-icon></template>
           新增学生
         </n-button>

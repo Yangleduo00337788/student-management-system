@@ -2,6 +2,7 @@
 import { ref, reactive, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/store/auth'
+import { useThemeStore } from '@/store/theme'
 import { useMessage } from 'naive-ui'
 import type { FormInst, FormRules } from 'naive-ui'
 import { NIcon } from 'naive-ui'
@@ -9,6 +10,7 @@ import { SchoolSharp, SparklesOutline, AnalyticsOutline, ChatbubblesOutline, Ale
 
 const router = useRouter()
 const authStore = useAuthStore()
+const themeStore = useThemeStore()
 const message = useMessage()
 const loading = ref(false)
 const formRef = ref<FormInst | null>(null)
@@ -138,7 +140,11 @@ onUnmounted(() => window.removeEventListener('mousemove', onMouseMove))
           <p class="text-blue-200">企业级 AI 驱动的智慧教育管理平台</p>
         </div>
 
-        <n-card :bordered="false" class="shadow-xl rounded-2xl card-glass" style="transform-style: preserve-3d">
+        <n-card :bordered="false" class="shadow-xl rounded-2xl" :style="{
+          transformStyle: 'preserve-3d',
+          background: themeStore.darkMode ? 'rgba(30,30,50,0.95)' : 'rgba(255,255,255,0.95)',
+          backdropFilter: 'blur(12px)',
+        }">
           <n-form ref="formRef" :model="form" :rules="rules" label-placement="top" label-width="auto">
             <n-form-item label="用户名" path="username">
               <n-input v-model:value="form.username" placeholder="请输入用户名" size="large">
@@ -161,7 +167,7 @@ onUnmounted(() => window.removeEventListener('mousemove', onMouseMove))
             </n-form-item>
           </n-form>
           <div class="text-center text-sm text-gray-400">
-            默认账号: admin / admin123
+            
           </div>
         </n-card>
       </div>
@@ -268,11 +274,6 @@ onUnmounted(() => window.removeEventListener('mousemove', onMouseMove))
   transform: translateY(-4px);
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
   border-color: rgba(96, 165, 250, 0.4);
-}
-
-.card-glass {
-  background: rgba(255, 255, 255, 0.95) !important;
-  backdrop-filter: blur(12px);
 }
 
 :deep(.n-card__content) {

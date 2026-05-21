@@ -58,7 +58,7 @@ INSERT INTO `sys_role_permission`(`role_id`, `permission_id`)
 SELECT 1, id FROM `sys_permission` WHERE deleted = 0;
 -- 教师权限
 INSERT INTO `sys_role_permission`(`role_id`, `permission_id`)
-SELECT 2, id FROM `sys_permission` WHERE id IN (1,2,3,4,5,6,7,8,9,11,12,13,14,16,17,18,19,21,22,24,25,27,28,31,32,33,34,35);
+SELECT 2, id FROM `sys_permission` WHERE id IN (1,2,3,4,5,6,7,8,9,11,12,13,14,16,17,19,21,22,24,25,27,28,31,32,33,34,35);
 -- 学生权限
 INSERT INTO `sys_role_permission`(`role_id`, `permission_id`)
 SELECT 3, id FROM `sys_permission` WHERE id IN (1,7,8,12,31,35);

@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed } from 'vue'
 import { useRouter } from 'vue-router'
+import { useAuthStore } from '@/store/auth'
 import { NCard, NButton, NSpace, NTag, NIcon, useMessage } from 'naive-ui'
 import { SparklesOutline, ChatbubblesOutline, TrendingUpOutline, AlertCircleOutline, DocumentTextOutline, AnalyticsOutline, CalendarOutline, BulbOutline } from '@vicons/ionicons5'
 
 const router = useRouter()
 const message = useMessage()
+const authStore = useAuthStore()
 
-const features = [
+const allFeatures = [
   { title: 'AI 智能问答', desc: '校园知识问答、学习建议、课程咨询', icon: ChatbubblesOutline, color: '#2080F0', path: '/ai/chat' },
   { title: 'AI 成绩预测', desc: '基于历史数据预测成绩、挂科风险分析', icon: TrendingUpOutline, color: '#18A058', action: 'predict' },
   { title: 'AI 风险预警', desc: '智能检测成绩波动、出勤异常、挂科风险', icon: AlertCircleOutline, color: '#D03050', action: 'risk' },
@@ -15,6 +17,16 @@ const features = [
   { title: 'AI 学习分析', desc: '个人学习画像、知识点掌握度分析', icon: AnalyticsOutline, color: '#7C3AED', action: 'analysis' },
   { title: 'AI 智能排课', desc: '智能排课算法、课表优化建议', icon: CalendarOutline, color: '#EC4899', action: 'schedule' },
 ]
+
+const features = computed(() => {
+  const isTeacher = authStore.roles.includes('ROLE_TEACHER')
+  const isStudent = authStore.roles.includes('ROLE_STUDENT')
+  return allFeatures.filter(f => {
+    if (isTeacher && ['schedule', 'analysis', 'predict'].includes(f.action)) return false
+    if (isStudent && f.action === 'comment') return false
+    return true
+  })
+})
 
 const handleAction = (feature: any) => {
   if (feature.path) {

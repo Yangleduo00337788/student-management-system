@@ -6,8 +6,10 @@ import {
 } from 'naive-ui'
 import { AddOutline, PencilOutline, TrashOutline, RefreshOutline, TrendingUpOutline, ListOutline, AlertCircleOutline } from '@vicons/ionicons5'
 import type { DataTableColumns, FormInst, FormRules } from 'naive-ui'
+import { useAuthStore } from '@/store/auth'
 import request from '@/utils/request'
 import { aiPredict } from '@/api/ai'
+const authStore = useAuthStore()
 import type { ScoreVO, PredictionVO } from '@/types/api'
 
 const message = useMessage()
@@ -58,13 +60,13 @@ const columns: DataTableColumns<ScoreVO> = [
     title: '操作', key: 'actions', width: 200,
     render: (row) => h(NSpace, null, {
       default: () => [
-        h(NButton, { size: 'tiny', type: 'success', onClick: () => doPredict(row.studentId, row.courseId) },
-          { default: () => 'AI预测', icon: () => h(TrendingUpOutline) }),
-        h(NButton, { size: 'tiny', type: 'primary', onClick: () => openEdit(row) },
-          { default: () => '编辑', icon: () => h(PencilOutline) }),
-        h(NPopconfirm, { onPositiveClick: () => doDelete(row.id) },
+        ...(authStore.hasPermission('score:list') ? [h(NButton, { size: 'tiny', type: 'success', onClick: () => doPredict(row.studentId, row.courseId) },
+          { default: () => 'AI预测', icon: () => h(TrendingUpOutline) })] : []),
+        ...(authStore.hasPermission('score:edit') ? [h(NButton, { size: 'tiny', type: 'primary', onClick: () => openEdit(row) },
+          { default: () => '编辑', icon: () => h(PencilOutline) })] : []),
+        ...(authStore.hasPermission('score:delete') ? [h(NPopconfirm, { onPositiveClick: () => doDelete(row.id) },
           { default: () => '确认删除该成绩？', trigger: () => h(NButton, { size: 'tiny', type: 'error' },
-            { default: () => '删除', icon: () => h(TrashOutline) }) }),
+            { default: () => '删除', icon: () => h(TrashOutline) }) })] : []),
       ],
     }),
   },
@@ -156,7 +158,7 @@ onMounted(async () => {
           <h3 class="text-lg font-semibold">成绩列表</h3>
         </div>
         <n-space>
-          <n-button type="success" @click="openAdd">
+          <n-button v-if="authStore.hasPermission('score:add')" type="success" @click="openAdd">
             <template #icon><n-icon><add-outline /></n-icon></template>
             新增成绩
           </n-button>

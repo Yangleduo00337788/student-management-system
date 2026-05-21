@@ -3,7 +3,9 @@ import { ref, onMounted, h } from 'vue'
 import { NCard, NDataTable, NButton, NIcon, NSpace, NInput, NTag, NModal, NForm, NFormItemGi, NGrid, NInputNumber, NSelect, useMessage, NPopconfirm } from 'naive-ui'
 import { AddOutline, PencilOutline, TrashOutline, SearchOutline } from '@vicons/ionicons5'
 import type { DataTableColumns, FormInst, FormRules } from 'naive-ui'
+import { useAuthStore } from '@/store/auth'
 import request from '@/utils/request'
+const authStore = useAuthStore()
 
 interface CourseVO { id: number; courseName: string; courseCode: string; teacherId: number; teacherName: string; credit: number; semester: string; selectedCount: number; maxStudent: number; status: number }
 
@@ -50,8 +52,8 @@ const columns: DataTableColumns<CourseVO> = [
   {
     title: '操作', key: 'actions', width: 150,
     render: (row) => h(NSpace, {}, () => [
-      h(NButton, { size: 'tiny', type: 'success', onClick: () => edit(row) }, { default: () => '编辑', icon: () => h(PencilOutline) }),
-      h(NPopconfirm, { onPositiveClick: () => remove(row.id) }, { default: () => '确认删除?', trigger: () => h(NButton, { size: 'tiny', type: 'error', onClick: () => {} }, { default: () => '删除', icon: () => h(TrashOutline) }) }),
+      ...(authStore.hasPermission('course:edit') ? [h(NButton, { size: 'tiny', type: 'success', onClick: () => edit(row) }, { default: () => '编辑', icon: () => h(PencilOutline) })] : []),
+      ...(authStore.hasPermission('course:delete') ? [h(NPopconfirm, { onPositiveClick: () => remove(row.id) }, { default: () => '确认删除?', trigger: () => h(NButton, { size: 'tiny', type: 'error', onClick: () => {} }, { default: () => '删除', icon: () => h(TrashOutline) }) })] : []),
     ]),
   },
 ]
@@ -124,7 +126,7 @@ onMounted(() => { loadData(); loadTeachers() })
           </n-button>
           <n-button @click="searchName = ''; loadData()">重置</n-button>
         </div>
-        <n-button type="success" @click="openAdd">
+        <n-button v-if="authStore.hasPermission('course:add')" type="success" @click="openAdd">
           <template #icon><n-icon><add-outline /></n-icon></template>
           新增课程
         </n-button>
